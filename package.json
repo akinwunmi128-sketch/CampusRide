@@ -8,9 +8,12 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "bootstrap": "node --env-file=.env.local scripts/bootstrap.mjs"
+    "bootstrap": "node --env-file=.env.local scripts/bootstrap.mjs",
+    "simulation": "bash scripts/local-simulator.sh",
+    "demo": "env -u CONVEX_DEPLOY_KEY python3 scripts/demo.py"
   },
   "dependencies": {
+    "@noble/hashes": "^2.5.0",
     "convex": "^1.51.2",
     "next": "16.5.1",
     "react": "^19.0.0",

@@ -137,8 +137,36 @@ export async function callRide<T>(op: string, input: object = {}): Promise<T> {
       location.replace(
         "/" + location.pathname.split("/")[1] + "/login?expired=1",
       );
-    throw new ApiRequestError(code, copyForCode(code), data.error);
+    throw new ApiRequestError(
+      code,
+      copyForCode(
+        code,
+        data.error.message?.startsWith("Refresh")
+          ? data.error.message
+          : undefined,
+      ),
+      data.error,
+    );
   }
+  if (
+    [
+      "adminLogin",
+      "driverLogin",
+      "endAdminSession",
+      "endDriverSession",
+    ].includes(op)
+  )
+    window.dispatchEvent(new Event("ride-session"));
   syncServerClock(data.serverTime);
   return op === "getLocationSummaries" ? data.summaries : data;
+}
+
+let signing: Promise<string> | undefined;
+export function identity() {
+  signing ??= callRide<{ jwt: string }>("identity")
+    .then((r) => r.jwt)
+    .finally(() => {
+      signing = undefined;
+    });
+  return signing;
 }

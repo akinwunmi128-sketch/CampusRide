@@ -8,11 +8,19 @@
  * @module
  */
 
+import type * as admin from "../admin.js";
+import type * as assignments from "../assignments.js";
 import type * as auth from "../auth.js";
 import type * as crons from "../crons.js";
+import type * as driver from "../driver.js";
 import type * as internal_ from "../internal.js";
-import type * as queue from "../queue.js";
+import type * as lib_constants from "../lib/constants.js";
+import type * as lib_demand from "../lib/demand.js";
+import type * as lib_idempotency from "../lib/idempotency.js";
+import type * as lib_validators from "../lib/validators.js";
 import type * as read from "../read.js";
+import type * as recommendations from "../recommendations.js";
+import type * as student from "../student.js";
 import type * as write from "../write.js";
 
 import type {
@@ -22,11 +30,19 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  admin: typeof admin;
+  assignments: typeof assignments;
   auth: typeof auth;
   crons: typeof crons;
+  driver: typeof driver;
   internal: typeof internal_;
-  queue: typeof queue;
+  "lib/constants": typeof lib_constants;
+  "lib/demand": typeof lib_demand;
+  "lib/idempotency": typeof lib_idempotency;
+  "lib/validators": typeof lib_validators;
   read: typeof read;
+  recommendations: typeof recommendations;
+  student: typeof student;
   write: typeof write;
 }>;
 

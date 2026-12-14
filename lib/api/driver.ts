@@ -91,3 +91,8 @@ export async function cancelAssignment(
 
   return callRide("cancelAssignment", input);
 }
+
+export const ignoreRecommendation = (input: AcceptAssignmentInput) =>
+  callRide("ignoreRecommendation", input);
+export const setPresence = (visible: boolean) =>
+  callRide("presence", { visible });

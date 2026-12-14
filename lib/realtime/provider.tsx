@@ -6,52 +6,112 @@ import { ToastHost } from "@/hooks/use-toast";
 import { isLiveBackendConfigured } from "@/lib/api/client";
 import type { RealtimeStatus } from "./channels";
 
+import { ConvexClient } from "convex/browser";
+import { api } from "@/convex/_generated/api";
+import { identity } from "@/lib/api/client";
+import { channels } from "./watch";
 interface RealtimeContextValue {
-  revision: number;
+  socket: ConvexClient | null;
+  client: ReturnType<typeof channels>;
   status: RealtimeStatus;
   isConfigured: boolean;
 }
-
 const RealtimeContext = createContext<RealtimeContextValue>({
+  socket: null,
+  client: channels(null, "unconfigured"),
   status: "unconfigured",
   isConfigured: false,
-  revision: 0,
 });
-
-import { ConvexClient } from "convex/browser";
-import { api } from "@/convex/_generated/api";
-
 export function ConvexClientProvider({ children }: { children: ReactNode }) {
   const isConfigured = isLiveBackendConfigured();
-  const [revision, bump] = useState(0);
+  const [socket, setSocket] = useState<ConvexClient | null>(null);
   const [status, setStatus] = useState<RealtimeStatus>(
     isConfigured ? "connecting" : "unconfigured",
   );
+  const [generation, restart] = useState(0);
   useEffect(() => {
     if (!isConfigured) return;
+    let active = true;
     const client = new ConvexClient(process.env.NEXT_PUBLIC_CONVEX_URL!);
-    const refresh = () => bump((n) => n + 1);
-    const stop = client.onUpdate(
-      api.read.revision,
+    let stop: (() => void) | undefined;
+    function confirm() {
+      stop?.();
+      stop = client.onUpdate(
+        api.student.getLocationSummaries,
+        { connection: crypto.randomUUID() },
+        () => {
+          if (active) setStatus("live");
+        },
+        () => setStatus("offline"),
+      );
+    }
+    const reconnect = () => {
+      setStatus("reconnecting");
+      setSocket(null);
+      restart((x) => x + 1);
+    };
+    const offline = () => setStatus("offline");
+    window.addEventListener("offline", offline);
+    window.addEventListener("online", reconnect);
+    window.addEventListener("ride-session", reconnect);
+    const disconnect = client.subscribeToConnectionState((state) => {
+      if (!active) return;
+      if (!state.isWebSocketConnected)
+        setStatus(navigator.onLine ? "reconnecting" : "offline");
+    });
+    const start = client.onUpdate(
+      api.student.getLocationSummaries,
       {},
-      () => {
-        setStatus("live");
-        refresh();
+      () => {},
+      offline,
+    );
+    client.setAuth(
+      async () => {
+        try {
+          return await identity();
+        } catch {
+          if (active) offline();
+          return null;
+        }
       },
-      () => setStatus("offline"),
+      (ok) => {
+        if (!active) return;
+        if (ok) {
+          setSocket(client);
+          confirm();
+        } else {
+          setSocket(null);
+          offline();
+        }
+      },
     );
-    const disconnect = client.subscribeToConnectionState((state) =>
-      setStatus(state.isWebSocketConnected ? "live" : "reconnecting"),
-    );
-    window.addEventListener("focus", refresh);
+    // Re-establish a snapshot after transport loss even when no row changed.
+    let lost = false;
+    const monitor = client.subscribeToConnectionState((state) => {
+      if (!state.isWebSocketConnected) lost = true;
+      else if (lost && stop) {
+        lost = false;
+        confirm();
+      }
+    });
     return () => {
-      window.removeEventListener("focus", refresh);
-      stop();
+      active = false;
+      start();
       disconnect();
+      monitor();
+      stop?.();
+      window.removeEventListener("offline", offline);
+      window.removeEventListener("online", reconnect);
+      window.removeEventListener("ride-session", reconnect);
       void client.close();
     };
-  }, [isConfigured]);
-  const value = { revision, isConfigured, status };
+  }, [generation, isConfigured]);
+  const value = {
+    socket,
+    status,
+    isConfigured,
+    client: channels(socket, status),
+  };
   return (
     <RealtimeContext.Provider value={value}>
       {!isConfigured ? <ConnectionBanner /> : null}

@@ -1,6 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { watch } from "@/lib/realtime/watch";
+import { setPresence } from "@/lib/api/driver";
+import { ConvexError } from "convex/values";
+import { ApiRequestError, copyForCode, callRide } from "@/lib/api/client";
 import { useRealtime } from "@/lib/realtime/provider";
 import { toApiError } from "@/lib/api/client";
 import { getLocationSummaries, getMeRequest } from "@/lib/api/student";
@@ -41,19 +45,13 @@ export interface QueryState<T> {
   refresh: () => void;
 }
 
-/**
- * Minimal async query hook for the adapter layer.
- *
- * This is deliberately not a data-fetching library: once Convex is wired up,
- * `useQuery` replaces it and the screen components stay unchanged. It preserves
- * the last good payload while a refresh is in flight and normalises errors.
- */
+// Keep preview defaults while the configured app subscribes to Convex.
 function useAsyncData<T>(
   key: string,
   load: () => Promise<T>,
   fallback: T,
 ): QueryState<T> {
-  const { revision } = useRealtime();
+  const { socket, isConfigured } = useRealtime();
   const loadRef = useRef(load);
   loadRef.current = load;
   const fallbackRef = useRef(fallback);
@@ -77,6 +75,28 @@ function useAsyncData<T>(
         : { data: previous.data, loading: previous.loading, error: null },
     );
 
+    if (isConfigured) {
+      if (!socket) return;
+      return watch(
+        socket,
+        key,
+        (data) => setState({ data: data as T, loading: false, error: null }),
+        (e) => {
+          const code = e instanceof ConvexError ? e.data?.code : "NETWORK";
+          if (code === "UNAUTHORIZED" && !key.startsWith("student"))
+            void callRide(
+              location.pathname.startsWith("/admin")
+                ? "getAdminOverview"
+                : "getDriverDashboard",
+            ).catch(() => {});
+          setState({
+            data: fallbackRef.current,
+            loading: false,
+            error: toApiError(new ApiRequestError(code, copyForCode(code))),
+          });
+        },
+      );
+    }
     loadRef.current().then(
       (data) => {
         if (!active) return;
@@ -95,7 +115,7 @@ function useAsyncData<T>(
     return () => {
       active = false;
     };
-  }, [key, tick, revision]);
+  }, [key, tick, socket, isConfigured]);
 
   return {
     ...state,
@@ -152,6 +172,23 @@ const EMPTY_DASHBOARD: DriverDashboardResponse = {
 };
 
 export function useDriverDashboard(): QueryState<DriverDashboardResponse> {
+  const { socket } = useRealtime();
+  useEffect(() => {
+    if (!socket) return;
+    const report = () => {
+      void setPresence(!document.hidden).catch(() => {});
+    };
+    report();
+    const timer = setInterval(() => {
+      if (!document.hidden) report();
+    }, 20000);
+    document.addEventListener("visibilitychange", report);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", report);
+      // React can remount this effect immediately. Let the lease expire on unmount.
+    };
+  }, [socket]);
   return useAsyncData<DriverDashboardResponse>(
     "driver:me",
     getDriverDashboard,

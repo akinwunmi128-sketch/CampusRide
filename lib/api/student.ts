@@ -2,6 +2,7 @@ import {
   isLiveBackendConfigured,
   newIdempotencyKey,
   callRide,
+  identity,
   syncServerClock,
 } from "./client";
 import { emptySummaries } from "@/lib/constants";
@@ -39,6 +40,7 @@ export async function createRequest(
     throw new Error("createRequest requires an idempotency key");
   }
 
+  await identity();
   return callRide("createRequest", input);
 }
 
