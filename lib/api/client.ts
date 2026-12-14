@@ -45,10 +45,7 @@ const DEFAULT_MESSAGES: Record<ApiErrorCode, string> = {
     "The live service is not connected yet. Finish the Convex handoff and set NEXT_PUBLIC_CONVEX_URL.",
 };
 
-export function copyForCode(
-  code: ApiErrorCode,
-  fallback?: string,
-): string {
+export function copyForCode(code: ApiErrorCode, fallback?: string): string {
   return fallback || DEFAULT_MESSAGES[code];
 }
 
@@ -121,4 +118,27 @@ export function getServerClockOffset(): number {
 
 export function resetServerClock(): void {
   serverOffsetMs = 0;
+}
+
+export async function callRide<T>(op: string, input: object = {}): Promise<T> {
+  if (!isLiveBackendConfigured()) throw notConfiguredError();
+  const response = await fetch("/api/ride", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-CampusRide": "1" },
+    body: JSON.stringify({ op, input }),
+  }).catch(() => {
+    throw new ApiRequestError("NETWORK", copyForCode("NETWORK"));
+  });
+  if (!response.ok) throw new ApiRequestError("SERVER", copyForCode("SERVER"));
+  const data = await response.json();
+  if (data.error) {
+    const { code } = data.error;
+    if (code === "UNAUTHORIZED" && /^\/(admin|driver)/.test(location.pathname))
+      location.replace(
+        "/" + location.pathname.split("/")[1] + "/login?expired=1",
+      );
+    throw new ApiRequestError(code, copyForCode(code), data.error);
+  }
+  syncServerClock(data.serverTime);
+  return op === "getLocationSummaries" ? data.summaries : data;
 }

@@ -1,7 +1,7 @@
 import {
   isLiveBackendConfigured,
   newIdempotencyKey,
-  notConfiguredError,
+  callRide,
   syncServerClock,
 } from "./client";
 import { emptySummaries } from "@/lib/constants";
@@ -22,13 +22,6 @@ import type {
   ResetPasswordResponse,
 } from "@/types/api";
 
-/**
- * Admin adapter — PRD 14.3.
- *
- * INTEGRATION POINT: bind these functions to Convex queries/mutations. Every
- * list response must stay paginated ({ items, nextCursor, serverTime }).
- */
-
 export interface AdminLoginInput {
   email: string;
   password: string;
@@ -46,18 +39,12 @@ const EMPTY_STATS: AdminStats = {
 export async function adminLogin(
   input: AdminLoginInput,
 ): Promise<AdminLoginResponse> {
-  void input;
-
-  if (!isLiveBackendConfigured()) {
-    throw notConfiguredError();
-  }
-
-  throw notConfiguredError();
+  return callRide("adminLogin", input);
 }
 
 export async function endAdminSession(): Promise<void> {
   if (!isLiveBackendConfigured()) return;
-  throw notConfiguredError();
+  return callRide("endAdminSession");
 }
 
 export async function getAdminOverview(): Promise<AdminOverviewResponse> {
@@ -73,63 +60,55 @@ export async function getAdminOverview(): Promise<AdminOverviewResponse> {
     };
   }
 
-  throw notConfiguredError();
+  return callRide("getAdminOverview");
 }
 
 export async function getAdminRequests(
   query: AdminRequestsQuery,
 ): Promise<Paginated<AdminRequestRow>> {
-  void query;
-
   if (!isLiveBackendConfigured()) {
     const serverTime = new Date().toISOString();
     syncServerClock(serverTime);
     return { items: [], nextCursor: null, serverTime };
   }
 
-  throw notConfiguredError();
+  return callRide("getAdminRequests", query);
 }
 
 export async function getAdminAssignments(
   query: AdminAssignmentsQuery,
 ): Promise<Paginated<AdminAssignmentRow>> {
-  void query;
-
   if (!isLiveBackendConfigured()) {
     const serverTime = new Date().toISOString();
     syncServerClock(serverTime);
     return { items: [], nextCursor: null, serverTime };
   }
 
-  throw notConfiguredError();
+  return callRide("getAdminAssignments", query);
 }
 
 export async function getAdminDrivers(
   query: AdminDriversQuery,
 ): Promise<Paginated<AdminDriverRow>> {
-  void query;
-
   if (!isLiveBackendConfigured()) {
     const serverTime = new Date().toISOString();
     syncServerClock(serverTime);
     return { items: [], nextCursor: null, serverTime };
   }
 
-  throw notConfiguredError();
+  return callRide("getAdminDrivers", query);
 }
 
 export async function getAdminActivity(
   query: AdminActivityQuery,
 ): Promise<Paginated<ActivityEvent>> {
-  void query;
-
   if (!isLiveBackendConfigured()) {
     const serverTime = new Date().toISOString();
     syncServerClock(serverTime);
     return { items: [], nextCursor: null, serverTime };
   }
 
-  throw notConfiguredError();
+  return callRide("getAdminActivity", query);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -145,13 +124,8 @@ export async function createDriver(
   request: CreateDriverRequest,
 ): Promise<AdminDriverRow> {
   const key = request.idempotencyKey ?? newIdempotencyKey();
-  void key;
 
-  if (!isLiveBackendConfigured()) {
-    throw notConfiguredError();
-  }
-
-  throw notConfiguredError();
+  return callRide("createDriver", { ...request.input, idempotencyKey: key });
 }
 
 export async function setDriverActive(
@@ -159,29 +133,14 @@ export async function setDriverActive(
   active: boolean,
   idempotencyKey = newIdempotencyKey(),
 ): Promise<void> {
-  void driverId;
-  void active;
-  void idempotencyKey;
-
-  if (!isLiveBackendConfigured()) {
-    throw notConfiguredError();
-  }
-
-  throw notConfiguredError();
+  return callRide("setDriverActive", { driverId, active, idempotencyKey });
 }
 
 export async function resetDriverPassword(
   driverId: string,
   idempotencyKey = newIdempotencyKey(),
 ): Promise<ResetPasswordResponse> {
-  void driverId;
-  void idempotencyKey;
-
-  if (!isLiveBackendConfigured()) {
-    throw notConfiguredError();
-  }
-
-  throw notConfiguredError();
+  return callRide("resetDriverPassword", { driverId, idempotencyKey });
 }
 
 export async function forceCancelAssignment(
@@ -189,13 +148,9 @@ export async function forceCancelAssignment(
   reason: string,
   idempotencyKey = newIdempotencyKey(),
 ): Promise<void> {
-  void assignmentId;
-  void reason;
-  void idempotencyKey;
-
-  if (!isLiveBackendConfigured()) {
-    throw notConfiguredError();
-  }
-
-  throw notConfiguredError();
+  return callRide("forceCancelAssignment", {
+    assignmentId,
+    reason,
+    idempotencyKey,
+  });
 }

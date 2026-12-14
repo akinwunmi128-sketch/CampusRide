@@ -1,11 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useRealtime } from "@/lib/realtime/provider";
 import { toApiError } from "@/lib/api/client";
-import {
-  getLocationSummaries,
-  getMeRequest,
-} from "@/lib/api/student";
+import { getLocationSummaries, getMeRequest } from "@/lib/api/student";
 import { getDriverDashboard } from "@/lib/api/driver";
 import {
   getAdminActivity,
@@ -55,6 +53,7 @@ function useAsyncData<T>(
   load: () => Promise<T>,
   fallback: T,
 ): QueryState<T> {
+  const { revision } = useRealtime();
   const loadRef = useRef(load);
   loadRef.current = load;
   const fallbackRef = useRef(fallback);
@@ -75,7 +74,7 @@ function useAsyncData<T>(
     setState((previous) =>
       keyChanged
         ? { data: fallbackRef.current, loading: true, error: null }
-        : { data: previous.data, loading: true, error: null },
+        : { data: previous.data, loading: previous.loading, error: null },
     );
 
     loadRef.current().then(
@@ -96,7 +95,7 @@ function useAsyncData<T>(
     return () => {
       active = false;
     };
-  }, [key, tick]);
+  }, [key, tick, revision]);
 
   return {
     ...state,
@@ -119,7 +118,12 @@ export function useStudentMe(): QueryState<MeResponse> {
   );
 
   useEffect(() => {
-    if (!query.loading && !query.error && query.data.state === "none" && receipt) {
+    if (
+      !query.loading &&
+      !query.error &&
+      query.data.state === "none" &&
+      receipt
+    ) {
       // Server response wins (PRD 15.1 item 4): drop a stale receipt.
       clearReceipt();
     }

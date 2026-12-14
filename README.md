@@ -1,54 +1,23 @@
-# CampusRide Network — Frontend
+# CampusRide Network
 
-A production-shaped frontend for the CampusRide Network pilot: students join a
-live pickup queue, drivers accept four-passenger recommendations, and
-administrators run the operation from one dashboard.
+Next.js and Convex manage student queues, four-passenger driver assignments and the administrator dashboard.
 
-The UI is complete. The backend is **not** connected yet. Everything the
-frontend needs from Convex is specified in
-[`FRONTEND_HANDOFF_PRD.md`](./FRONTEND_HANDOFF_PRD.md), and all data access goes
-through typed adapters in `lib/api/`.
+## Development
 
-## Run it
+Use Node 24 and run `npm ci`. Without deployment settings, `npm run dev` opens the empty preview at http://localhost:3000.
 
-```bash
-npm install
-npm run dev
-```
+1. Configure a development deployment with `npx convex dev` in one terminal. The CLI writes the deployment URL to `.env.local`. For a self-hosted instance, use Convex's self-hosted URL and admin key settings instead.
+2. Generate a unique secret with `openssl rand -hex 32`. Set the same `RIDE_SECRET` in Next.js (`.env.local`) and the Convex deployment environment. Never expose it as a public variable. Back it up securely. Changing it invalidates device identities, session lookups and password hashes.
+3. On an empty database, export `ADMIN_EMAIL` and `ADMIN_PASSWORD` (at least 12 characters) in a private shell and run `npm run bootstrap` once. Unset both afterwards. This calls an internal mutation with a password hash.
+4. Run `npm run dev`. Sign in at `/admin/login`, create driver accounts, then use separate browser profiles for each student and driver.
 
-Open <http://localhost:3000>.
+Run `npm test`, `npm run typecheck` and `npm run build` before release.
 
-The app runs without any backend configuration. With `NEXT_PUBLIC_CONVEX_URL`
-unset, every screen renders its real empty/loading/error state and a banner
-explains that the live service is not connected. There is no seeded data,
-demo account, or simulated database.
+## Data flow
 
-Production check:
+The same-origin Next.js endpoint at `/api/ride` hashes credentials with scrypt and uses HTTP-only cookies. Convex validates the server secret, session and role. The public revision query signals changes over WebSocket. Hooks then refresh authorized snapshots through the endpoint. Queue state changes and replay records commit together. Cron jobs reconcile expiry every minute and prune old replay keys hourly.
 
-```bash
-npm run build
-npm start
-```
-
-Type check:
-
-```bash
-npm run typecheck
-```
-
-## Becomes live when
-
-The frontend is intentionally standalone until a Convex deployment exists. To
-connect it:
-
-1. Implement the schema and functions described in
-   [`FRONTEND_HANDOFF_PRD.md`](./FRONTEND_HANDOFF_PRD.md) §5.
-2. Copy `.env.example` to `.env.local`.
-3. Set `NEXT_PUBLIC_CONVEX_URL` to the deployment URL.
-4. Bind `lib/api/student.ts`, `lib/api/driver.ts`, `lib/api/admin.ts`, and
-   `lib/realtime/provider.tsx` to the generated Convex functions.
-
-No page or component imports `convex/react`; that boundary is deliberate.
+The pilot uses UTC for daily totals. Admin history filters and paginates in memory. Add indexed history pagination and edge rate limits before scaling beyond the pilot. The original handoff describes the business rules.
 
 ## Routes
 
@@ -66,47 +35,9 @@ No page or component imports `convex/react`; that boundary is deliberate.
 | `/admin/drivers` | Driver account management |
 | `/admin/activity` | Activity log |
 
-## How the frontend is wired
-
-```
-pages/components        presentation only
-hooks/use-api.ts        async query state: { data, loading, error, refresh }
-lib/api/*               the only backend boundary
-lib/realtime/*          Convex provider + typed channel names
-types/api.ts            all exchanged shapes and error codes
-```
-
-Business rules the backend must enforce — 30-minute device cooldown, 30-minute
-request expiry via scheduled functions, and atomic four-passenger reservation —
-are documented with the full contract in
-[`FRONTEND_HANDOFF_PRD.md`](./FRONTEND_HANDOFF_PRD.md) §3–§5.
-
-The only value the browser persists is the non-sensitive student receipt
-`campusride.activeRequest.v1`. It is a reload hint, never the source of truth.
-
-## Structure
-
-```
-app/                       routes and layouts
-components/                shell, icons, modals, marketing sections
-hooks/                     query state, server-clock countdown, toasts
-lib/
-  api/                     student, driver and admin adapters (stubs)
-  auth/                    cookie names and readable session hint
-  device/                  request receipt storage
-  realtime/                Convex provider boundary and channels
-  constants.ts             pickup points, limits, empty aggregates
-  format.ts                dates, durations, pluralisation
-types/api.ts               backend-agnostic contract
-proxy.ts                   route protection shell (Next.js 16 proxy convention)
-```
-
 ## Deployment
 
-Vercel builds this repo as a standard Next.js app. Add
-`NEXT_PUBLIC_CONVEX_URL` in the project environment variables only after the
-Convex deployment exists. See the handoff PRD §6.4 for the full checklist and
-the rollback procedure.
+Deploy Convex functions to the intended environment first. Configure the matching server-only `RIDE_SECRET` in both services and `NEXT_PUBLIC_CONVEX_URL` in Next.js before building. Use HTTPS and a browser-accessible Convex URL. Initialize a separate admin for each fresh database. Keep deployment keys out of the browser and source control.
 
 ## Design notes
 
