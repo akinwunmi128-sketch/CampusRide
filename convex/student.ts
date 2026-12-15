@@ -45,14 +45,14 @@ export async function me(c: QueryCtx, device: string): Promise<MeResponse> {
   const r = d?.lastRequestId ? await c.db.get(d.lastRequestId) : null;
   if (!r || r.retryAt <= Date.now())
     return { state: "none", serverTime: iso() };
-  if (r.closedAt !== undefined)
+  if (r.closedAt !== undefined || r.expiresAt <= Date.now())
     return {
       state: "cooldown",
       serverTime: iso(),
       retryAt: iso(r.retryAt),
       lastRequest: {
         pointId: r.pointId,
-        status: r.status,
+        status: r.closedAt === undefined ? "expired" : r.status,
         createdAt: iso(r.createdAt),
       },
     };
@@ -95,7 +95,7 @@ export const createRequest = mutation({
         const r = d?.lastRequestId ? await c.db.get(d.lastRequestId) : null;
         if (r && r.retryAt > now)
           fail(
-            r.closedAt === undefined
+            r.closedAt === undefined && r.expiresAt > now
               ? "ACTIVE_REQUEST_EXISTS"
               : "DEVICE_COOLDOWN",
             r.retryAt,
@@ -108,6 +108,7 @@ export const createRequest = mutation({
         if (recent.length === 100)
           fail("RATE_LIMITED", recent[0].createdAt + 10000);
         const expiresAt = now + REQUEST_EXPIRY_MS;
+        const retryAt = now + DEVICE_COOLDOWN_MS;
         const requestId = await c.db.insert("requests", {
           deviceId,
           pointId,
@@ -115,7 +116,7 @@ export const createRequest = mutation({
           createdAt: now,
           status: "waiting",
           expiresAt,
-          retryAt: now + DEVICE_COOLDOWN_MS,
+          retryAt,
         });
         await c.db.patch(deviceId, {
           lastSeenAt: now,
@@ -123,6 +124,10 @@ export const createRequest = mutation({
           lastRequestId: requestId,
         });
         await c.scheduler.runAt(expiresAt, internal.internal.expireRequest, {
+          requestId,
+        });
+        // Recheck the pointer at 30 minutes so subscribed clients leave cooldown.
+        await c.scheduler.runAt(retryAt, internal.internal.expireRequest, {
           requestId,
         });
         await event(

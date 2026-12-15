@@ -34,8 +34,7 @@ export const POINT_BY_ID: Record<PickupPointId, PickupPoint> = {
   agric: PICKUP_POINTS[2],
 };
 
-/** PRD 7: individual requests expire 30 minutes after submission. */
-export const REQUEST_WINDOW_MINUTES = 30;
+export { REQUEST_WINDOW_MINUTES, DEVICE_COOLDOWN_MINUTES } from "./request-window";
 
 /** PRD 7: one tricycle reservation holds four passengers. */
 export const RESERVATION_SIZE = 4;

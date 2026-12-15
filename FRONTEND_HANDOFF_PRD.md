@@ -175,15 +175,15 @@ other value with `VALIDATION`.
   `DEVICE_COOLDOWN` with `retryAt`.
 - A rapid burst of submissions may return `RATE_LIMITED`.
 
-### 3.3 Request expiry — 30 minutes
+### 3.3 Request expiry — 10 minutes
 
-- Every request expires 30 minutes after `createdAt`.
+- Every request expires 10 minutes after `createdAt`.
 - Expiry is enforced by a **Convex scheduled function**, not a client timer.
   When it fires, the request becomes `expired`, is removed from available
   counts, and its assignment (if any) loses that reserved passenger.
 - A request that is already `picked_up` is not expired retroactively; it simply
   remains in cooldown until `retryAt`.
-- `expiresAt` and `retryAt` are equal for a normal request.
+- `expiresAt` is 10 minutes after submission. `retryAt` is 30 minutes after submission.
 
 ### 3.4 Atomic four-passenger reservation
 
@@ -222,7 +222,7 @@ waiting ──accept──▶ reserved ──pickup──▶ picked_up
    │                   │
    │                   ├──cancel/force-cancel──▶ waiting   (released)
    │                   └──reserved request expires──▶ expired
-   └──30 min expiry──▶ expired
+   └──10 min expiry──▶ expired
 ```
 
 `cancelled` exists for explicitly voided requests (for example, an

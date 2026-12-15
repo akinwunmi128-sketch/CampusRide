@@ -11,12 +11,13 @@ export function queue(
   p: PickupPointId,
   status: "waiting" | "reserved" = "waiting",
 ) {
-  // Expiry is a fixed offset from creation, so this index is also FIFO.
+  // Earlier requests may have a longer lifetime. Keep FIFO across the change.
   return c.db
     .query("requests")
-    .withIndex("by_status_point_expiry", (q) =>
-      q.eq("status", status).eq("pointId", p).gt("expiresAt", Date.now()),
-    );
+    .withIndex("by_status_point_created", (q) =>
+      q.eq("status", status).eq("pointId", p),
+    )
+    .filter((q) => q.gt(q.field("expiresAt"), Date.now()));
 }
 export async function liveRiders(c: QueryCtx, t: Doc<"assignments">) {
   const rows = await Promise.all(

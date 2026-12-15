@@ -1,3 +1,4 @@
+import { REQUEST_WINDOW_MINUTES } from "@/lib/constants";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -67,8 +68,8 @@ export default function HomePage() {
                 <span>pickup points</span>
               </div>
               <div>
-                <strong>30</strong>
-                <span>minute request window</span>
+                <strong>{REQUEST_WINDOW_MINUTES}</strong>
+                <span>minutes until expiry</span>
               </div>
               <div>
                 <strong>4</strong>
@@ -113,7 +114,7 @@ export default function HomePage() {
                 the shared queue — no sign-up, no phone number.
               </p>
               <span className="step-card__foot">
-                <Clock size={14} /> Expires in 30 minutes
+                <Clock size={14} /> Expires in {REQUEST_WINDOW_MINUTES} minutes
               </span>
             </article>
 

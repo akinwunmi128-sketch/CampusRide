@@ -19,7 +19,7 @@ import {
   useAdminRequests,
 } from "@/hooks/use-api";
 import { useHydrated, useNow } from "@/hooks/use-clock";
-import { emptySummaries, POINT_BY_ID } from "@/lib/constants";
+import { emptySummaries, POINT_BY_ID, REQUEST_WINDOW_MINUTES } from "@/lib/constants";
 import { formatRelative, formatTime, plural } from "@/lib/format";
 
 function AdminSkeleton() {
@@ -121,7 +121,7 @@ export default function AdminOverviewPage() {
           </span>
           <span className="stat-tile__label">Expired today</span>
           <strong>{stats.expiredToday}</strong>
-          <span className="stat-tile__hint">Not served within 30 minutes</span>
+          <span className="stat-tile__hint">Not served within {REQUEST_WINDOW_MINUTES} minutes</span>
         </article>
         <article className="stat-tile">
           <span className="stat-tile__icon stat-tile__icon--navy">
