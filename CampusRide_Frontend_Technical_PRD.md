@@ -153,7 +153,7 @@ These rules come from the proposal and must be reflected exactly in the UI. The 
 
 1. **Three fixed pickup points:** Uphill/Main Gate, Downhill, Agric.
 2. **One request per device per 30 minutes.** Students do not create accounts.
-3. **Each request expires 30 minutes after submission** if not served.
+3. **Each request expires 10 minutes after submission** if not served.
 4. **A location is recommendation-eligible only when it has at least 4 unassigned, unexpired requests.**
 5. **Accepting an assignment reserves 4 requests**, so two drivers cannot be assigned the same passengers.
 6. **Drivers may accept, ignore, or cancel** an assignment. Cancelling releases the reserved requests.
@@ -170,7 +170,7 @@ These rules come from the proposal and must be reflected exactly in the UI. The 
 | `waiting` | Active, unexpired, not reserved | "Waiting for a driver" |
 | `reserved` | Held by an accepted assignment | "Driver assigned" |
 | `picked_up` | Driver confirmed pickup | "Picked up" |
-| `expired` | 30 minutes elapsed without pickup | "Request expired" |
+| `expired` | 10 minutes elapsed without pickup | "Request expired" |
 | `cancelled` | Reserved then released by driver cancellation, or student cancellation if approved | Returns to `waiting` if still unexpired; otherwise not shown |
 
 **Assignment**
@@ -329,7 +329,7 @@ Mobile-first CSS. No horizontal scrolling at 320 px. Test at 360×640 and 390×8
 - CTA is disabled until a point is selected. Label updates to "Request from {point}".
 - Tapping CTA opens a lightweight confirmation sheet:
   - Title: "Request from {point}?"
-  - Body: "You can make one request every 30 minutes. Your request expires after 30 minutes."
+  - Body: "You can make one request every 30 minutes. Your request expires after 10 minutes."
   - Primary: "Yes, request" / Secondary: "Change point".
 - On confirm: disable button, show spinner, send idempotent create request, then route to `/status`.
 - **No counts are shown before submission** (see D4).
@@ -1342,7 +1342,7 @@ Timeline is an estimate; the proposal leaves it TBD. Assumes 1–2 frontend cont
 - [ ] After submission, the student sees their point, waiting count, expiry countdown, and driver-on-way status.
 - [ ] Reloading the page restores the active request without allowing a duplicate.
 - [ ] A second submission within 30 minutes is blocked with a clear cooldown and retry time.
-- [ ] The request transitions to expired at 30 minutes and the student is told when they can request again.
+- [ ] The request transitions to expired at 10 minutes and the student is told when they can request again.
 - [ ] When a driver marks en route, the student at that point sees "Driver on the way" within 2 seconds under normal connectivity.
 - [ ] When pickup is confirmed, the student sees "Picked up" and the cooldown.
 - [ ] The flow works with keyboard, screen reader, 200% zoom, and reduced motion.

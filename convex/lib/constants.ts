@@ -1,6 +1,11 @@
+import {
+  REQUEST_WINDOW_MINUTES,
+  DEVICE_COOLDOWN_MINUTES,
+} from "../../lib/request-window";
+
 export const PASSENGER_CAPACITY = 4,
-  REQUEST_EXPIRY_MS = 1800000,
-  DEVICE_COOLDOWN_MS = 1800000;
+  REQUEST_EXPIRY_MS = REQUEST_WINDOW_MINUTES * 60_000,
+  DEVICE_COOLDOWN_MS = DEVICE_COOLDOWN_MINUTES * 60_000;
 export const PICKUP_POINTS = ["uphill", "downhill", "agric"] as const;
 export type PickupPointId = (typeof PICKUP_POINTS)[number];
 export const presenceMs = 45000;

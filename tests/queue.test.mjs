@@ -119,16 +119,37 @@ test("B-003 B-004 B-033 deadline and repeated scheduled calls", async () => {
   expect(Date.parse(request.retryAt) - Date.parse(request.createdAt)).toBe(
     1800000,
   );
+  expect(Date.parse(request.expiresAt) - Date.parse(request.createdAt)).toBe(
+    600_000,
+  );
   const expire = () =>
     t.mutation(internal.internal.expireRequest, { requestId: request.id });
   await expire();
   expect((await me("one")).state).toBe("active");
-  vi.setSystemTime(Date.now() + 1801000);
-  expect((await me("one")).state).toBe("none");
+  const deadline = Date.parse(request.expiresAt);
+  vi.setSystemTime(deadline - 100);
+  expect((await me("one")).state).toBe("active");
+  vi.setSystemTime(deadline);
+  expect(await me("one")).toMatchObject({
+    state: "cooldown",
+    retryAt: request.retryAt,
+    lastRequest: { status: "expired" },
+  });
+  await expect(join("one")).rejects.toThrow(/DEVICE_COOLDOWN/);
+  expect(
+    (await t.query(api.student.getLocationSummaries, {})).summaries.every(
+      (x) => x.available === 0,
+    ),
+  ).toBe(true);
   await Promise.all([expire(), expire()]);
   expect(
     (await rows("events")).filter((e) => e.action === "expired"),
   ).toHaveLength(1);
+  vi.setSystemTime(Date.parse(request.retryAt) - 100);
+  await expect(join("one")).rejects.toThrow(/DEVICE_COOLDOWN/);
+  vi.setSystemTime(Date.parse(request.retryAt));
+  await expire();
+  expect((await me("one")).state).toBe("none");
   await join("one");
 });
 test("B-007 B-008 B-009 B-026 capacity, ignore and absence", async () => {
@@ -207,7 +228,7 @@ test.each([1, 2, 4])("B-017 B-018 minimum three with %i expired", async (n) => {
   await batch(4 - n);
   const assignmentId = (await accept()).assignment.id;
   await act("markEnRoute", { assignmentId });
-  vi.setSystemTime(Date.now() + 1791000);
+  vi.setSystemTime(Date.now() + 591_000);
   await sweep();
   const { assignment } = await read();
   if (n === 4) {
@@ -286,7 +307,7 @@ test("B-025 offer expires, moves to another driver, overdue requests cannot be r
   });
   expect((await rows("recommendationOffers"))[0].status).toBe("expired");
   expect(await pending()).toHaveLength(1);
-  vi.setSystemTime(Date.now() + 1800000);
+  vi.setSystemTime(Date.now() + 600_000);
   await presence("d1");
   await expect(accept("d1")).rejects.toThrow(/NO_ELIGIBLE_PASSENGERS/);
 });
@@ -333,7 +354,7 @@ test("B-026 decreasing demand withdraws excess offers and prevents stale accepta
   await join();
   vi.setSystemTime(Date.now() + 20000);
   await batch(7);
-  vi.setSystemTime(Date.now() + 1775000);
+  vi.setSystemTime(Date.now() + 575_000);
   await presence("d0");
   await presence("d1");
   expect(await pending()).toHaveLength(2);
@@ -365,4 +386,34 @@ test("migrating legacy admin once preserves credentials and role", async () => {
     role: "admin",
     active: true,
   });
+});
+
+test("a longer original deadline does not move a waiting rider behind newer requests", async () => {
+  const { t, join, batch, accept, rows } = await setup();
+  const { request } = await join("legacy");
+  await t.run((c) =>
+    c.db.patch(request.id, { expiresAt: Date.parse(request.retryAt) }),
+  );
+  vi.setSystemTime(Date.now() + 1000);
+  await batch(4);
+  await accept();
+  expect(
+    (await rows("requests")).find((r) => r._id === request.id).status,
+  ).toBe("reserved");
+});
+
+test("scheduled expiry removes demand at 10 minutes and wakes the device at 30", async () => {
+  const { t, join, rows, me } = await setup(0);
+  const { request } = await join("student");
+  await vi.advanceTimersByTimeAsync(
+    Date.parse(request.expiresAt) - Date.now() + 10,
+  );
+  await t.finishInProgressScheduledFunctions();
+  expect((await rows("requests"))[0].status).toBe("expired");
+  expect((await me("student")).state).toBe("cooldown");
+  expect((await rows("devices"))[0].lastRequestId).toBeDefined();
+  await vi.advanceTimersByTimeAsync(1_200_000);
+  await t.finishInProgressScheduledFunctions();
+  expect((await rows("devices"))[0].lastRequestId).toBeUndefined();
+  expect((await me("student")).state).toBe("none");
 });

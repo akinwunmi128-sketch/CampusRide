@@ -58,7 +58,7 @@ function cooldownHeadline(view: CooldownView) {
       tone: "warning" as const,
       badge: "Request expired",
       title: "This request has expired.",
-      body: "No driver picked it up within 30 minutes. You can join the queue again shortly.",
+      body: `No driver picked it up within ${REQUEST_WINDOW_MINUTES} minutes. Check the timer before requesting again.`,
     };
   }
 
@@ -299,7 +299,7 @@ export default function StatusPage() {
                 <span style={{ width: `${progress}%` }} />
               </div>
               <span className="expiry-block__hint">
-                Requests are valid for {REQUEST_WINDOW_MINUTES} minutes from
+                Requests are valid for {Math.round(total / 60_000)} minutes from
                 submission.
               </span>
             </div>
@@ -312,8 +312,8 @@ export default function StatusPage() {
                   </span>
                   <Countdown to={retryAt} className="result-block__time" />
                   <span className="result-block__hint">
-                    One request is allowed every 30 minutes, even after an early
-                    pickup.
+                    The 30-minute cooldown starts when you submit, even if the ride
+                    expires or you are picked up early.
                   </span>
                 </>
               ) : (

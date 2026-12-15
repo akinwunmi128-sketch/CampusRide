@@ -17,7 +17,7 @@ import { Countdown } from "@/components/countdown";
 import { toast } from "@/hooks/use-toast";
 import { useStudentMe } from "@/hooks/use-api";
 import { useNow } from "@/hooks/use-clock";
-import { POINT_BY_ID, PICKUP_POINTS } from "@/lib/constants";
+import { POINT_BY_ID, PICKUP_POINTS, REQUEST_WINDOW_MINUTES } from "@/lib/constants";
 import { formatTime } from "@/lib/format";
 import { createRequest } from "@/lib/api/student";
 import { newIdempotencyKey, toApiError } from "@/lib/api/client";
@@ -216,7 +216,7 @@ export function RequestCard() {
 
       <p className="request-card__foot">
         <Lock size={13} />
-        One request per device every 30 minutes. Requests expire after 30 minutes.
+        One request per device every 30 minutes. Requests expire after {REQUEST_WINDOW_MINUTES} minutes.
       </p>
 
       <div className="request-card__meta">
@@ -232,7 +232,7 @@ export function RequestCard() {
             ? `Request from ${POINT_BY_ID[selected].name}?`
             : "Confirm request"
         }
-        description="Your request will be visible to drivers right away. You can only make one request every 30 minutes."
+        description={`Your request expires after ${REQUEST_WINDOW_MINUTES} minutes. You can request again 30 minutes after submission.`}
         footer={
           <>
             <button
@@ -272,7 +272,7 @@ export function RequestCard() {
           </div>
           <span className="confirm-summary__time">
             <Clock size={14} />
-            30 min
+            {REQUEST_WINDOW_MINUTES} min
           </span>
         </div>
       </Modal>

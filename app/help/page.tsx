@@ -9,7 +9,7 @@ import {
   Tricycle,
   Users,
 } from "@/components/icons";
-import { PICKUP_POINTS, RECOMMENDATION_THRESHOLD, REQUEST_WINDOW_MINUTES } from "@/lib/constants";
+import { PICKUP_POINTS, RECOMMENDATION_THRESHOLD, DEVICE_COOLDOWN_MINUTES, REQUEST_WINDOW_MINUTES } from "@/lib/constants";
 
 export const metadata = {
   title: "How CampusRide works — CampusRide Network",
@@ -50,8 +50,8 @@ export default function HelpPage() {
               <ul className="help-list">
                 <li>
                   <Clock size={16} />
-                  Every request expires after {REQUEST_WINDOW_MINUTES} minutes. If a
-                  driver does not accept in time, you can join the queue again.
+                  Waiting and reserved requests expire {REQUEST_WINDOW_MINUTES} minutes after submission.
+                  You can request again {DEVICE_COOLDOWN_MINUTES} minutes after submission.
                 </li>
                 <li>
                   <ShieldCheck size={16} />
@@ -126,7 +126,7 @@ export default function HelpPage() {
               <ul className="help-list">
                 <li>
                   <Clock size={16} />
-                  One request per device every {REQUEST_WINDOW_MINUTES} minutes,
+                  One request per device every {DEVICE_COOLDOWN_MINUTES} minutes,
                   counted from submission — even if you are picked up early.
                 </li>
                 <li>
