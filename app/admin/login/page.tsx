@@ -65,7 +65,7 @@ export default function AdminLoginPage() {
         </div>
 
         <div className="auth-brand__copy">
-          <span className="eyebrow eyebrow--orange">Builder Circle</span>
+          <span className="eyebrow eyebrow--orange">Daniel Akinwunmi & Daniel Aledare</span>
           <h1>Run the pilot with a clear view.</h1>
           <p>
             Monitor the live queue, reservations and driver activity. Manage
@@ -101,7 +101,7 @@ export default function AdminLoginPage() {
           <span className="eyebrow">Administrator access</span>
           <h2>Admin sign in</h2>
           <p className="auth-card__lead">
-            Restricted to Builder Circle developers running the campus pilot.
+            Restricted to pilot administrators. Developed by Daniel Akinwunmi (Frontend) and Daniel Aledare (Backend).
           </p>
 
           {!isLiveBackendConfigured() ? (

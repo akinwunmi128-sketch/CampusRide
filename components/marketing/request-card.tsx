@@ -142,13 +142,16 @@ export function RequestCard() {
           <Tricycle size={21} />
         </span>
         <div>
-          <span className="request-card__kicker">No account needed</span>
-          <h2>Request a ride</h2>
+          <span className="request-card__kicker">Request a ride</span>
+          <h2>Where are you waiting?</h2>
         </div>
         <span className="request-card__live">
           <span aria-hidden="true" /> Queue
         </span>
       </div>
+      <p className="request-card__sub">
+        No account needed. Pick your point and we&apos;ll add you to the live queue.
+      </p>
 
       {me.loading && !now ? (
         <p className="inline-note">Checking this device&apos;s request…</p>
@@ -161,7 +164,7 @@ export function RequestCard() {
       ) : null}
 
       <fieldset className="pickup-fieldset">
-        <legend>Where are you waiting?</legend>
+        <legend>Choose a pickup point</legend>
         {PICKUP_POINTS.map((point) => {
           const PointIcon = POINT_ICONS[point.id];
           const isSelected = selected === point.id;

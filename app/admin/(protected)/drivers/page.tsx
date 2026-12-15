@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import { Modal } from "@/components/modal";
@@ -13,7 +13,14 @@ import {
 import { toApiError } from "@/lib/api/client";
 import { formatDateTime, formatRelative, initials } from "@/lib/format";
 import {
+  isValidAccountNumber,
+  sanitizeAccountNumber,
+} from "@/lib/validation/driver-payout";
+import { prepareCreateDriverInput, validateCreateDriverInput } from "@/lib/validation/create-driver";
+import {
+  Building,
   Check,
+  Hash,
   Lock,
   Mail,
   Phone,
@@ -32,6 +39,9 @@ export default function AdminDriversPage() {
     email: "",
     phone: "",
     password: "",
+    bankName: "",
+    accountNumber: "",
+    accountName: "",
   });
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -55,31 +65,34 @@ export default function AdminDriversPage() {
     event.preventDefault();
     setError(null);
 
-    if (form.name.trim().length < 2) {
-      setError("Enter the driver's full name.");
-      return;
-    }
-    if (!form.email.includes("@")) {
-      setError("Enter a valid email address.");
-      return;
-    }
-    if (form.password.length < 6) {
-      setError("The password must be at least 6 characters.");
+    const input = prepareCreateDriverInput({
+      name: form.name,
+      email: form.email,
+      phone: form.phone,
+      temporaryPassword: form.password,
+      bankName: form.bankName,
+      accountNumber: form.accountNumber,
+      accountName: form.accountName,
+    });
+    const validationError = validateCreateDriverInput(input);
+    if (validationError) {
+      setError(validationError);
       return;
     }
 
     setPending(true);
     try {
-      const driver = await createDriver({
-        input: {
-          name: form.name.trim(),
-          email: form.email.trim(),
-          phone: form.phone.trim(),
-          temporaryPassword: form.password,
-        },
-      });
+      const driver = await createDriver({ input });
       toast(`${driver.name} can now sign in with the new password.`, "success");
-      setForm({ name: "", email: "", phone: "", password: "" });
+      setForm({
+        name: "",
+        email: "",
+        phone: "",
+        password: "",
+        bankName: "",
+        accountNumber: "",
+        accountName: "",
+      });
       drivers.refresh();
     } catch (caught) {
       setError(toApiError(caught).message);
@@ -114,6 +127,11 @@ export default function AdminDriversPage() {
       setPendingId(null);
     }
   }
+
+  const accountNumberError =
+    form.accountNumber.length > 0 && !isValidAccountNumber(form.accountNumber)
+      ? "Account number must be exactly 10 digits."
+      : null;
 
   return (
     <div className="driver-admin-grid">
@@ -190,7 +208,7 @@ export default function AdminDriversPage() {
               {drivers.error
                 ? drivers.error.message
                 : drivers.loading
-                  ? "Loading drivers…"
+                  ? "Loading drivers..."
                   : "No drivers yet. Create the first account."}
             </p>
           ) : null}
@@ -271,6 +289,86 @@ export default function AdminDriversPage() {
               </div>
             </label>
 
+            <div className="field field--full">
+              <span className="field__section-label">Account details</span>
+              <p className="field__section-note">
+                Passengers will use this to pay the driver after pickup.
+              </p>
+            </div>
+
+            <label className="field">
+              <span>Bank name</span>
+              <div className="field__control">
+                <Building size={16} />
+                <input
+                  value={form.bankName}
+                  onChange={(event) =>
+                    setForm({ ...form, bankName: event.target.value })
+                  }
+                  onBlur={(event) =>
+                    setForm((prev) => ({ ...prev, bankName: event.target.value.trim() }))
+                  }
+                  placeholder="e.g. GTBank"
+                />
+              </div>
+            </label>
+
+            <label className="field">
+              <span>Account number (10 digits)</span>
+              <div className="field__control">
+                <Hash size={16} />
+                <input
+                  value={form.accountNumber}
+                  onChange={(event) =>
+                    setForm({
+                      ...form,
+                      accountNumber: sanitizeAccountNumber(event.target.value),
+                    })
+                  }
+                  onPaste={(event) => {
+                    const text = event.clipboardData.getData("text");
+                    if (!text) return;
+                    event.preventDefault();
+                    setForm((prev) => ({
+                      ...prev,
+                      accountNumber: sanitizeAccountNumber(text),
+                    }));
+                  }}
+                  placeholder="0123456789"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  maxLength={10}
+                  aria-invalid={accountNumberError ? "true" : "false"}
+                />
+              </div>
+              {accountNumberError ? (
+                <p className="inline-alert" role="alert" style={{ marginTop: 8 }}>
+                  {accountNumberError}
+                </p>
+              ) : (
+                <p className="field__section-note" style={{ marginTop: 8 }}>
+                  Numbers only. Leading zeros are preserved.
+                </p>
+              )}
+            </label>
+
+            <label className="field field--full">
+              <span>Account name</span>
+              <div className="field__control">
+                <User size={16} />
+                <input
+                  value={form.accountName}
+                  onChange={(event) =>
+                    setForm({ ...form, accountName: event.target.value })
+                  }
+                  onBlur={(event) =>
+                    setForm((prev) => ({ ...prev, accountName: event.target.value.trim() }))
+                  }
+                  placeholder="Name on the account"
+                />
+              </div>
+            </label>
+
             {error ? (
               <p className="inline-alert" role="alert">
                 {error}
@@ -279,7 +377,7 @@ export default function AdminDriversPage() {
 
             <button type="submit" className="btn btn--navy btn--full" disabled={pending}>
               {pending ? <span className="btn__spinner" aria-hidden="true" /> : null}
-              {pending ? "Creating…" : "Create driver account"}
+              {pending ? "Creating..." : "Create driver account"}
             </button>
           </form>
         </section>
@@ -332,7 +430,7 @@ export default function AdminDriversPage() {
                 ) : (
                   <Refresh size={15} />
                 )}
-                {pendingId === target ? "Resetting…" : "Reset password"}
+                {pendingId === target ? "Resetting..." : "Reset password"}
               </button>
             </>
           )
@@ -361,3 +459,4 @@ export default function AdminDriversPage() {
     </div>
   );
 }
+

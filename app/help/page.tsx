@@ -153,7 +153,7 @@ export default function HelpPage() {
               <p>
                 Clearing your browser storage hides that receipt, but the request
                 remains valid until it expires. Driver and administrator accounts
-                are managed by the Builder Circle team for the duration of the
+                are managed by the Daniel Akinwunmi & Daniel Aledare team for the duration of the
                 pilot.
               </p>
               <Link href="/" className="btn btn--navy" style={{ marginTop: 18 }}>

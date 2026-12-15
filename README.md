@@ -40,3 +40,10 @@ The Next.js gateway authenticates cookie-based writes. Convex verifies signed id
 - Next.js 16 App Router, React 19, TypeScript strict.
 - Route protection uses `proxy.ts` (the Next.js 16 rename of `middleware.ts`).
 - Visual direction is an interpretation of the supplied reference image.
+
+
+## Credits
+
+- **Daniel Akinwunmi** ? Frontend
+- **Daniel Aledare** ? Backend
+- **December 2026**

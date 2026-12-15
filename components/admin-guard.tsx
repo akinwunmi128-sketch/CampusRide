@@ -119,7 +119,7 @@ export function AdminGuard({ children }: { children: React.ReactNode }) {
         <div className="admin-sidebar__note">
           <ShieldCheck size={17} />
           <div>
-            <strong>Builder Circle pilot</strong>
+            <strong>CampusRide pilot</strong>
             <span>Admin actions are logged.</span>
           </div>
         </div>

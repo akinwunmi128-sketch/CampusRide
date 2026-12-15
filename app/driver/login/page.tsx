@@ -106,7 +106,7 @@ export default function DriverLoginPage() {
           <span className="eyebrow">Welcome back</span>
           <h2>Driver sign in</h2>
           <p className="auth-card__lead">
-            Use the account created for you by the Builder Circle administrator.
+            Use the account created for you by the pilot administrator.
           </p>
 
           {!isLiveBackendConfigured() ? (
@@ -175,7 +175,7 @@ export default function DriverLoginPage() {
           </form>
 
           <p className="auth-card__help">
-            Account problems? Contact the Builder Circle administrator.
+            Account problems? Contact the pilot administrator (Daniel Akinwunmi / Daniel Aledare).
           </p>
         </div>
 

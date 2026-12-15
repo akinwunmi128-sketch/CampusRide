@@ -1,5 +1,5 @@
-/**
- * CampusRide Network — frontend/backend contract types.
+﻿/**
+ * CampusRide Network – frontend/backend contract types.
  *
  * This file is the single source of truth for the shapes exchanged between the
  * UI and the Convex deployment that will replace the stubbed adapters in
@@ -108,6 +108,10 @@ export interface DriverProfile {
   id: string;
   name: string;
   email: string;
+  /** Driver payout account details (shown after pickup for passenger payment). */
+  bankName?: string | null;
+  accountNumber?: string | null;
+  accountName?: string | null;
 }
 
 export interface AdminProfile {
@@ -126,6 +130,9 @@ export interface AdminDriverRow {
   onTrip: boolean;
   createdAt: string;
   lastLoginAt: string | null;
+  bankName?: string | null;
+  accountNumber?: string | null;
+  accountName?: string | null;
 }
 
 export interface AdminRequestRow {
@@ -160,6 +167,22 @@ export interface AdminStats {
   pickupsToday: number;
   expiredToday: number;
   activeDrivers: number;
+}
+
+export interface DailyUserStatPoint {
+  /** ISO date (YYYY-MM-DD) for the day bucket. */
+  date: string;
+  activeUsers: number;
+  rideRequests: number;
+  completedTrips: number;
+}
+
+export interface AdminUserAnalyticsResponse extends ServerClock {
+  days: DailyUserStatPoint[];
+  todayUsers: number;
+  sevenDayAverage: number;
+  peakDay: { date: string; activeUsers: number } | null;
+  dayOverDayChangePct: number;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -249,6 +272,8 @@ export interface DriverDashboardResponse extends ServerClock {
   summaries: LocationSummary[];
   assignment: DriverAssignmentView | null;
   recommendation: Recommendation | null;
+  /** The signed-in driver's payout account details for the active trip UI. */
+  driver: DriverProfile | null;
 }
 
 export interface CreateAssignmentResponse extends ServerClock {
@@ -303,6 +328,9 @@ export interface CreateDriverInput {
   email: string;
   phone: string;
   temporaryPassword: string;
+  bankName: string;
+  accountNumber: string;
+  accountName: string;
 }
 
 export interface ResetPasswordResponse extends ServerClock {
@@ -326,25 +354,18 @@ export type DriverMeSnapshot = {
 };
 
 export type AdminLiveSnapshot = {
-  overview: AdminOverviewResponse;
+  stats: AdminStats;
+  serverTime: string;
 };
 
-export interface ChannelPayloads {
-  "student:me": StudentMeSnapshot;
-  "location:uphill": LocationSummary;
-  "location:downhill": LocationSummary;
-  "location:agric": LocationSummary;
-  "driver:me": DriverMeSnapshot;
-  "admin:live": AdminLiveSnapshot;
-}
-
-export type ChannelName = keyof ChannelPayloads;
-
 /* -------------------------------------------------------------------------- */
-/* Local, non-sensitive persistence (PRD 15.1)                                */
+/* Student receipt (PRD 15.1)                                                 */
 /* -------------------------------------------------------------------------- */
 
-/** Stored under `campusride.activeRequest.v1`; never used as source of truth. */
+/**
+ * The only client-persisted value. Non-sensitive; server remains the source of
+ * truth. Stored under `campusride.activeRequest.v1`.
+ */
 export interface RequestReceipt {
   requestId: string;
   pointId: PickupPointId;

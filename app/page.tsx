@@ -49,7 +49,7 @@ export default function HomePage() {
                 <Check size={17} /> Real-time demand at all three points.
               </li>
               <li>
-                <Check size={17} /> Built for the campus, by Builder Circle.
+                <Check size={17} /> Built for the campus, by Daniel Akinwunmi & Daniel Aledare.
               </li>
             </ul>
             <div className="hero__actions">
@@ -305,7 +305,7 @@ export default function HomePage() {
               </div>
             </div>
             <div className="admin-preview__foot">
-              <LayoutDashboard size={14} /> Built for the Builder Circle pilot
+              <LayoutDashboard size={14} /> Built by Daniel Akinwunmi (Frontend) & Daniel Aledare (Backend) ? December 2026
             </div>
           </div>
 
@@ -337,7 +337,7 @@ export default function HomePage() {
                 Admin sign in
                 <ArrowRight size={17} />
               </Link>
-              <span className="split-note">Builder Circle developers run the pilot.</span>
+              <span className="split-note">Pilot developed by Daniel Akinwunmi (Frontend) and Daniel Aledare (Backend) ? December 2026.</span>
             </div>
           </div>
         </div>
@@ -390,10 +390,11 @@ export default function HomePage() {
             <a href="#drivers">Why CampusRide</a>
           </div>
           <div className="site-footer__col">
-            <strong>Builder Circle</strong>
+            <strong>Pilot team</strong>
+            <span>Daniel Akinwunmi ? Frontend</span>
+            <span>Daniel Aledare ? Backend</span>
+            <span>December 2026</span>
             <Link href="/admin/login">Admin sign in</Link>
-            <a href="#admins">Pilot overview</a>
-            <span>LASU Epe Campus</span>
           </div>
         </div>
         <div className="container site-footer__bottom">

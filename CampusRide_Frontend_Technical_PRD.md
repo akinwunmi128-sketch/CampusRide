@@ -3,10 +3,10 @@
 **Document type:** Frontend Technical Product Requirements Document
 **Product:** CampusRide Network — campus transportation communication & coordination system
 **Beneficiaries:** Students and commercial tricycle drivers at LASU Epe Campus
-**Owner:** Builder Circle (Frontend Lead: TBD)
+**Owner:** Daniel Akinwunmi & Daniel Aledare (Frontend Lead: TBD)
 **Status:** Draft v0.1 — for team review
 **Last updated:** 13 December 2026
-**Source:** `CampusRide_Network_Project_Proposal.pdf` (Builder Circle, Nov 2026)
+**Source:** `CampusRide_Network_Project_Proposal.pdf` (Daniel Akinwunmi & Daniel Aledare, Nov 2026)
 
 ---
 
@@ -36,7 +36,7 @@ The frontend replaces that uncertainty with a shared live view:
 - Drivers see actual unassigned counts at all three points and a recommendation when a point has enough passengers.
 - Admins see the queue, reservations, assignments, and driver activity.
 
-The proposal is explicitly a starting point. This PRD resolves UX ambiguity with stated assumptions and flags product decisions that still need Builder Circle sign-off (Section 24).
+The proposal is explicitly a starting point. This PRD resolves UX ambiguity with stated assumptions and flags product decisions that still need Daniel Akinwunmi & Daniel Aledare sign-off (Section 24).
 
 ---
 
@@ -84,7 +84,7 @@ The proposal is explicitly a starting point. This PRD resolves UX ambiguity with
 |---|---|---|---|
 | **Student** | None. Anonymous, device-scoped session | Android phone, mobile browser | Declare pickup point, track request, know if a driver is coming |
 | **Driver** | Email + password (admin-created account) | Android phone, mobile browser | See demand, accept recommendation, go en route, confirm pickup, cancel |
-| **Administrator** | Email + password (Builder Circle developer) | Laptop/desktop, occasionally tablet | Monitor queue and assignments, manage driver accounts, investigate issues |
+| **Administrator** | Email + password (Daniel Akinwunmi & Daniel Aledare developer) | Laptop/desktop, occasionally tablet | Monitor queue and assignments, manage driver accounts, investigate issues |
 
 ### 4.1 Role-based route access
 
@@ -452,7 +452,7 @@ This state renders on `/` when `GET /me/request` returns `cooldown` or when a su
   - Inactive account → "This driver account is inactive. Contact the administrator."
   - Rate limited → "Too many attempts. Try again in {n} minutes."
 - On success, redirect to `next` if it is a same-origin `/driver` path, otherwise `/driver`.
-- Link: "Account problems? Contact the Builder Circle administrator." No self-service reset in V1.
+- Link: "Account problems? Contact the pilot administrator (Daniel Akinwunmi / Daniel Aledare)." No self-service reset in V1.
 - If already authenticated, redirect to `/driver`.
 
 ---
@@ -624,7 +624,7 @@ This state renders on `/` when `GET /me/request` returns `cooldown` or when a su
 
 | State | Screen/behaviour |
 |---|---|
-| 403 inactive driver | Full-screen card: "Your driver account is inactive. Contact the Builder Circle administrator." Sign-out button. |
+| 403 inactive driver | Full-screen card: "Your driver account is inactive. Contact the Daniel Akinwunmi & Daniel Aledare administrator." Sign-out button. |
 | 404 | "Page not found" + role-appropriate home link. |
 | 500 / error boundary | "Something went wrong" + request ID + retry. Driver/admin keep session. |
 | Offline | Persistent banner. Cached read-only data. Actions disabled with reason. |
@@ -1308,7 +1308,7 @@ Timeline is an estimate; the proposal leaves it TBD. Assumes 1–2 frontend cont
 | D9 | Is "Ignore" persisted server-side? | **No.** Local dismissal until recommendation changes or 2 minutes. | Product | Phase 2 |
 | D10 | Do we need a PWA/offline submission? | **No.** Internet required; read-only cache only. | Product | Phase 4 |
 | D11 | Analytics vendor and consent approach | Self-hosted, cookieless if possible; no banner needed if no PII | Tech lead | Phase 1 |
-| D12 | Final project name, logo, and brand colours | Use "CampusRide Network" and the tokens in 9.2 until assets exist | Builder Circle | Phase 0 |
+| D12 | Final project name, logo, and brand colours | Use "CampusRide Network" and the tokens in 9.2 until assets exist | Daniel Akinwunmi & Daniel Aledare | Phase 0 |
 | D13 | Exact pickup-point landmark descriptions | Confirm with students/drivers during pilot prep | Product | Phase 1 |
 | D14 | Timezone and "today" boundary for admin stats | `Africa/Lagos`, 00:00 local | Backend | Phase 3 |
 
@@ -1329,7 +1329,7 @@ Timeline is an estimate; the proposal leaves it TBD. Assumes 1–2 frontend cont
 | Privacy concerns about device tracking | Medium | Medium | Anonymous cookie, no fingerprinting, plain-language note, no PII |
 | Admin tooling becomes a second product | Medium | Medium | Limit V1 to monitoring + driver CRUD; defer analytics/export |
 | Partial reservation semantics undefined | Medium | High | Decide D6 before Phase 2; test with fake timers |
-| PDF/source ambiguity in rules | Medium | Medium | This PRD records assumptions; Builder Circle signs off Section 24 |
+| PDF/source ambiguity in rules | Medium | Medium | This PRD records assumptions; Daniel Akinwunmi & Daniel Aledare signs off Section 24 |
 
 ---
 
@@ -1402,7 +1402,7 @@ Final landmark wording is D13.
 | `ASSIGNMENT_CONFLICT` | "Another driver just accepted these passengers. Counts have been refreshed." |
 | `NO_ELIGIBLE_PASSENGERS` | "Demand changed. This point no longer has 4 waiting passengers." |
 | `ASSIGNMENT_STATE_INVALID` | "This assignment changed. Please review the latest status." |
-| `FORBIDDEN` | "Your account is inactive. Contact the Builder Circle administrator." |
+| `FORBIDDEN` | "Your account is inactive. Contact the Daniel Akinwunmi & Daniel Aledare administrator." |
 | `NETWORK` | "Connection problem. Check your internet and try again." |
 | `SERVER` | "Something went wrong on our side. Try again. Reference: {requestId}" |
 

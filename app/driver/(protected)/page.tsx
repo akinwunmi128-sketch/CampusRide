@@ -1,12 +1,14 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
+  Banknote,
   Check,
   Check as CheckIcon,
   Clock,
+  Copy,
   MapPin,
   ShieldCheck,
   Sparkles,
@@ -42,6 +44,8 @@ import {
   plural,
   classNames,
 } from "@/lib/format";
+import { copyText } from "@/lib/driver-payout";
+import { hasPayoutDetails } from "@/lib/validation/driver-payout";
 
 function DriverSkeleton() {
   return (
@@ -58,6 +62,14 @@ function DriverSkeleton() {
   );
 }
 
+type PaymentDetails = {
+  bankName: string;
+  accountNumber: string;
+  accountName: string;
+  passengerCount: number;
+  pointName: string;
+};
+
 export default function DriverDashboardPage() {
   const dashboard = useDriverDashboard();
   const hydrated = useHydrated();
@@ -65,6 +77,13 @@ export default function DriverDashboardPage() {
   const [hint, setHint] = useState<SessionHint | null>(null);
   const [pending, setPending] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<"pickup" | "cancel" | null>(null);
+  const [ignored, setIgnored] = useState<{
+    pointId: string;
+    available: number;
+    until: number;
+  } | null>(null);
+  const [copied, setCopied] = useState<string | null>(null);
+  const [paymentDetails, setPaymentDetails] = useState<PaymentDetails | null>(null);
   useEffect(() => {
     setHint(readSessionHint());
   }, []);
@@ -136,19 +155,49 @@ export default function DriverDashboardPage() {
     );
   }
 
+  async function copyValue(label: string, value: string) {
+    const ok = await copyText(value);
+    if (!ok) {
+      toast("Couldn't copy. Please copy manually.", "error");
+      return;
+    }
+    setCopied(label);
+    setTimeout(() => setCopied((current) => (current === label ? null : current)), 1800);
+  }
+
   function pickup() {
     if (!assignment) return;
-    void run(
-      "pickup",
-      () =>
-        completePickup({
+    const pointName = POINT_BY_ID[assignment.pointId].shortName;
+    const passengerCount = liveReserved;
+    const driver = dashboard.data.driver;
+    const payout = hasPayoutDetails(driver)
+      ? {
+          bankName: driver.bankName.trim(),
+          accountNumber: driver.accountNumber.trim(),
+          accountName: driver.accountName.trim(),
+        }
+      : { bankName: "", accountNumber: "", accountName: "" };
+
+    void (async () => {
+      setPending("pickup");
+      try {
+        await completePickup({
           assignmentId: assignment.id,
-          expectedReservedCount: liveReserved,
+          expectedReservedCount: passengerCount,
           idempotencyKey: newIdempotencyKey(),
-        }),
-      `Pickup confirmed for ${liveReserved} passengers.`,
-    );
-    setConfirm(null);
+        });
+        setConfirm(null);
+        // Snapshot details at pickup-confirmation time so later polling/refreshes
+        // cannot reset or reopen this modal unexpectedly.
+        setPaymentDetails({ ...payout, passengerCount, pointName });
+        toast(`Pickup confirmed for ${passengerCount} passengers.`, "success");
+        dashboard.refresh();
+      } catch (error) {
+        toast(toApiError(error).message, "error");
+      } finally {
+        setPending(null);
+      }
+    })();
   }
 
   function cancel() {
@@ -173,7 +222,7 @@ export default function DriverDashboardPage() {
     <div className="driver-page">
       <div className="driver-welcome">
         <div>
-          <span className="eyebrow">Live demand · {formatDate(now)}</span>
+          <span className="eyebrow">Live demand Â· {formatDate(now)}</span>
           <h1>
             {greeting}, {firstName}.
           </h1>
@@ -259,7 +308,7 @@ export default function DriverDashboardPage() {
                     {pending === "accept" ? (
                       <span className="btn__spinner" aria-hidden="true" />
                     ) : null}
-                    {pending === "accept" ? "Reserving…" : "Accept trip"}
+                    {pending === "accept" ? "Reservingâ€¦" : "Accept trip"}
                   </button>
                   <button
                     type="button"
@@ -332,7 +381,7 @@ export default function DriverDashboardPage() {
                           index < liveReserved ? "is-filled" : "is-empty",
                         )}
                       >
-                        {index < liveReserved ? <Users size={15} /> : "–"}
+                        {index < liveReserved ? <Users size={15} /> : "â€“"}
                       </span>
                     ),
                   )}
@@ -396,7 +445,7 @@ export default function DriverDashboardPage() {
                     {pending === "enroute" ? (
                       <span className="btn__spinner" aria-hidden="true" />
                     ) : null}
-                    {pending === "enroute" ? "Updating…" : "Mark on the way"}
+                    {pending === "enroute" ? "Updatingâ€¦" : "Mark on the way"}
                   </button>
                 ) : null}
                 <button
@@ -560,7 +609,7 @@ export default function DriverDashboardPage() {
           <section className="side-card side-card--help">
             <span className="side-card__kicker">Pilot support</span>
             <p>
-              Something not working? Contact the Builder Circle team before
+              Something not working? Contact the pilot team (Daniel Akinwunmi / Daniel Aledare) before
               cancelling a live trip.
             </p>
             <Link href="/help" className="side-link">
@@ -598,7 +647,7 @@ export default function DriverDashboardPage() {
               {pending === "pickup" ? (
                 <span className="btn__spinner" aria-hidden="true" />
               ) : null}
-              {pending === "pickup" ? "Confirming…" : "Yes, confirm pickup"}
+              {pending === "pickup" ? "Confirmingâ€¦" : "Yes, confirm pickup"}
             </button>
           </>
         }
@@ -612,6 +661,192 @@ export default function DriverDashboardPage() {
             <span>{assignment ? POINT_BY_ID[assignment.pointId].name : ""}</span>
           </div>
         </div>
+      </Modal>
+
+      <Modal
+        open={Boolean(paymentDetails)}
+        onClose={() => setPaymentDetails(null)}
+        title="Pickup confirmed"
+        description={
+          paymentDetails
+            ? `Share these account details with the ${paymentDetails.passengerCount} passenger${paymentDetails.passengerCount === 1 ? "" : "s"} from ${paymentDetails.pointName} for payment.`
+            : undefined
+        }
+        footer={
+          <button
+            type="button"
+            className="btn btn--primary"
+            onClick={() => setPaymentDetails(null)}
+          >
+            Done
+          </button>
+        }
+      >
+        {paymentDetails ? (
+          <div className="payment-details">
+            <div className="payment-details__icon">
+              <Banknote size={22} />
+            </div>
+
+            {paymentDetails.bankName || paymentDetails.accountNumber || paymentDetails.accountName ? (
+              <div className="payment-details__list">
+                <div className="payment-detail-row">
+                  <div className="payment-detail-row__main">
+                    <span className="payment-detail-row__label">Bank name</span>
+                    <strong className="payment-detail-row__value">
+                      {paymentDetails.bankName || "â€”"}
+                    </strong>
+                  </div>
+                  <button
+                    type="button"
+                    className="copy-btn"
+                    onClick={() => copyValue("Bank name", paymentDetails.bankName)}
+                    disabled={!paymentDetails.bankName}
+                    aria-label="Copy bank name"
+                  >
+                    <Copy size={14} />
+                    {copied === "Bank name" ? "Copied" : "Copy"}
+                  </button>
+                </div>
+
+                <div className="payment-detail-row">
+                  <div className="payment-detail-row__main">
+                    <span className="payment-detail-row__label">Account number</span>
+                    <strong className="payment-detail-row__value payment-detail-row__value--mono">
+                      {paymentDetails.accountNumber || "â€”"}
+                    </strong>
+                  </div>
+                  <button
+                    type="button"
+                    className="copy-btn"
+                    onClick={() => copyValue("Account number", paymentDetails.accountNumber)}
+                    disabled={!paymentDetails.accountNumber}
+                    aria-label="Copy account number"
+                  >
+                    <Copy size={14} />
+                    {copied === "Account number" ? "Copied" : "Copy"}
+                  </button>
+                </div>
+
+                <div className="payment-detail-row">
+                  <div className="payment-detail-row__main">
+                    <span className="payment-detail-row__label">Account name</span>
+                    <strong className="payment-detail-row__value">
+                      {paymentDetails.accountName || "â€”"}
+                    </strong>
+                  </div>
+                  <button
+                    type="button"
+                    className="copy-btn"
+                    onClick={() => copyValue("Account name", paymentDetails.accountName)}
+                    disabled={!paymentDetails.accountName}
+                    aria-label="Copy account name"
+                  >
+                    <Copy size={14} />
+                    {copied === "Account name" ? "Copied" : "Copy"}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <p className="inline-note">
+                No account details are saved for this driver yet. Ask an admin to add your bank details.
+              </p>
+            )}
+          </div>
+        ) : null}
+      </Modal>
+
+      <Modal
+        open={Boolean(paymentDetails)}
+        onClose={() => setPaymentDetails(null)}
+        title="Pickup confirmed"
+        description={
+          paymentDetails
+            ? `Share these account details with the ${paymentDetails.passengerCount} passenger${paymentDetails.passengerCount === 1 ? "" : "s"} from ${paymentDetails.pointName} for payment.`
+            : undefined
+        }
+        footer={
+          <button
+            type="button"
+            className="btn btn--primary"
+            onClick={() => setPaymentDetails(null)}
+          >
+            Done
+          </button>
+        }
+      >
+        {paymentDetails ? (
+          <div className="payment-details">
+            <div className="payment-details__icon">
+              <Banknote size={22} />
+            </div>
+
+            {paymentDetails.bankName || paymentDetails.accountNumber || paymentDetails.accountName ? (
+              <div className="payment-details__list">
+                <div className="payment-detail-row">
+                  <div className="payment-detail-row__main">
+                    <span className="payment-detail-row__label">Bank name</span>
+                    <strong className="payment-detail-row__value">
+                      {paymentDetails.bankName || "â€”"}
+                    </strong>
+                  </div>
+                  <button
+                    type="button"
+                    className="copy-btn"
+                    onClick={() => copyValue("Bank name", paymentDetails.bankName)}
+                    disabled={!paymentDetails.bankName}
+                    aria-label="Copy bank name"
+                  >
+                    <Copy size={14} />
+                    {copied === "Bank name" ? "Copied" : "Copy"}
+                  </button>
+                </div>
+
+                <div className="payment-detail-row">
+                  <div className="payment-detail-row__main">
+                    <span className="payment-detail-row__label">Account number</span>
+                    <strong className="payment-detail-row__value payment-detail-row__value--mono">
+                      {paymentDetails.accountNumber || "â€”"}
+                    </strong>
+                  </div>
+                  <button
+                    type="button"
+                    className="copy-btn"
+                    onClick={() => copyValue("Account number", paymentDetails.accountNumber)}
+                    disabled={!paymentDetails.accountNumber}
+                    aria-label="Copy account number"
+                  >
+                    <Copy size={14} />
+                    {copied === "Account number" ? "Copied" : "Copy"}
+                  </button>
+                </div>
+
+                <div className="payment-detail-row">
+                  <div className="payment-detail-row__main">
+                    <span className="payment-detail-row__label">Account name</span>
+                    <strong className="payment-detail-row__value">
+                      {paymentDetails.accountName || "â€”"}
+                    </strong>
+                  </div>
+                  <button
+                    type="button"
+                    className="copy-btn"
+                    onClick={() => copyValue("Account name", paymentDetails.accountName)}
+                    disabled={!paymentDetails.accountName}
+                    aria-label="Copy account name"
+                  >
+                    <Copy size={14} />
+                    {copied === "Account name" ? "Copied" : "Copy"}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <p className="inline-note">
+                No account details are saved for this driver yet. Ask an admin to add your bank details.
+              </p>
+            )}
+          </div>
+        ) : null}
       </Modal>
 
       <Modal
@@ -638,7 +873,7 @@ export default function DriverDashboardPage() {
               {pending === "cancel" ? (
                 <span className="btn__spinner" aria-hidden="true" />
               ) : null}
-              {pending === "cancel" ? "Releasing…" : "Yes, release"}
+              {pending === "cancel" ? "Releasingâ€¦" : "Yes, release"}
             </button>
           </>
         }
@@ -656,3 +891,5 @@ export default function DriverDashboardPage() {
     </div>
   );
 }
+
+

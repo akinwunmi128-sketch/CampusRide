@@ -1,7 +1,9 @@
 import type {
-  ChannelName,
-  ChannelPayloads,
+  AdminLiveSnapshot,
+  DriverMeSnapshot,
+  LocationSummary,
   PickupPointId,
+  StudentMeSnapshot,
 } from "@/types/api";
 
 /**
@@ -45,4 +47,13 @@ export const CHANNELS = {
   },
 } as const;
 
-export type { ChannelName, ChannelPayloads };
+export type ChannelPayloads = {
+  "student:me": StudentMeSnapshot;
+  "driver:me": DriverMeSnapshot;
+  "admin:live": AdminLiveSnapshot;
+  "location:uphill": LocationSummary;
+  "location:downhill": LocationSummary;
+  "location:agric": LocationSummary;
+};
+
+export type ChannelName = keyof ChannelPayloads;

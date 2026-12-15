@@ -1,12 +1,22 @@
 import { isLiveBackendConfigured, callRide, syncServerClock } from "./client";
 import { emptySummaries } from "@/lib/constants";
+import {
+  getDriverPayout,
+  seedDemoDriverPayout,
+} from "./demo-driver-payout";
 import type {
   CreateAssignmentResponse,
   DriverDashboardResponse,
   DriverLoginResponse,
   PickupPointId,
-} from "@/types/api";
+} from "../../types/api";
 
+/**
+ * Driver adapter - PRD 14.2.
+ *
+ * INTEGRATION POINT: bind these functions to Convex queries/actions. Session
+ * cookies stay httpOnly; no token ever reaches this module.
+ */
 export interface DriverLoginInput {
   email: string;
   password: string;
@@ -41,10 +51,14 @@ export async function getDriverDashboard(): Promise<DriverDashboardResponse> {
   if (!isLiveBackendConfigured()) {
     const serverTime = new Date().toISOString();
     syncServerClock(serverTime);
+    // Demo/stub state: seeded payout details make the post-pickup modal testable
+    // before Convex is connected. Replace with Convex query result.
+    const driver = getDriverPayout() ?? seedDemoDriverPayout();
     return {
       summaries: emptySummaries(),
       assignment: null,
       recommendation: null,
+      driver,
       serverTime,
     };
   }

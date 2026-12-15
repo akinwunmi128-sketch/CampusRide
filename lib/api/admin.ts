@@ -1,10 +1,16 @@
-import {
+﻿import {
   isLiveBackendConfigured,
   newIdempotencyKey,
+  notConfiguredError,
   callRide,
   syncServerClock,
 } from "./client";
-import { emptySummaries } from "@/lib/constants";
+import { emptySummaries } from "../constants";
+import {
+  getDriverPayout,
+  saveDriverPayoutFromCreateInput,
+} from "./demo-driver-payout";
+import { getSeedUserAnalytics } from "./demo-analytics";
 import type {
   ActivityEvent,
   AdminActivityQuery,
@@ -17,11 +23,18 @@ import type {
   AdminRequestRow,
   AdminRequestsQuery,
   AdminStats,
+  AdminUserAnalyticsResponse,
   CreateDriverInput,
   Paginated,
   ResetPasswordResponse,
-} from "@/types/api";
+} from "../../types/api";
 
+/**
+ * Admin adapter - PRD 14.3.
+ *
+ * INTEGRATION POINT: bind these functions to Convex queries/mutations. Every
+ * list response must stay paginated ({ items, nextCursor, serverTime }).
+ */
 export interface AdminLoginInput {
   email: string;
   password: string;
@@ -63,6 +76,18 @@ export async function getAdminOverview(): Promise<AdminOverviewResponse> {
   return callRide("getAdminOverview");
 }
 
+export async function getAdminUserAnalytics(
+  rangeDays: 7 | 14 | 30 = 14,
+): Promise<AdminUserAnalyticsResponse> {
+  if (!isLiveBackendConfigured()) {
+    const response = getSeedUserAnalytics(rangeDays);
+    syncServerClock(response.serverTime);
+    return response;
+  }
+
+  throw notConfiguredError();
+}
+
 export async function getAdminRequests(
   query: AdminRequestsQuery,
 ): Promise<Paginated<AdminRequestRow>> {
@@ -93,7 +118,25 @@ export async function getAdminDrivers(
   if (!isLiveBackendConfigured()) {
     const serverTime = new Date().toISOString();
     syncServerClock(serverTime);
-    return { items: [], nextCursor: null, serverTime };
+    const payout = getDriverPayout();
+    const items: AdminDriverRow[] = payout
+      ? [
+          {
+            id: payout.id,
+            name: payout.name,
+            email: payout.email,
+            phone: "",
+            active: true,
+            onTrip: false,
+            createdAt: serverTime,
+            lastLoginAt: null,
+            bankName: payout.bankName ?? null,
+            accountNumber: payout.accountNumber ?? null,
+            accountName: payout.accountName ?? null,
+          },
+        ]
+      : [];
+    return { items, nextCursor: null, serverTime };
   }
 
   return callRide("getAdminDrivers", query);
@@ -125,6 +168,12 @@ export async function createDriver(
 ): Promise<AdminDriverRow> {
   const key = request.idempotencyKey ?? newIdempotencyKey();
 
+  if (!isLiveBackendConfigured()) {
+    // Demo/stub state: store the created driver's payout details in sessionStorage
+    // so the driver dashboard can show them in the post-pickup modal pre-Convex.
+    return saveDriverPayoutFromCreateInput(request.input);
+  }
+
   return callRide("createDriver", { ...request.input, idempotencyKey: key });
 }
 
@@ -154,3 +203,4 @@ export async function forceCancelAssignment(
     idempotencyKey,
   });
 }
+

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useRef, useState } from "react";
 import { watch } from "@/lib/realtime/watch";
@@ -15,6 +15,7 @@ import {
   getAdminDrivers,
   getAdminOverview,
   getAdminRequests,
+  getAdminUserAnalytics,
 } from "@/lib/api/admin";
 import { emptySummaries, RECEIPT_KEY } from "@/lib/constants";
 import { clearReceipt } from "@/lib/device/receipt";
@@ -29,6 +30,7 @@ import type {
   AdminOverviewResponse,
   AdminRequestRow,
   AdminRequestsQuery,
+  AdminUserAnalyticsResponse,
   ApiError,
   DriverDashboardResponse,
   LocationSummary,
@@ -168,6 +170,7 @@ const EMPTY_DASHBOARD: DriverDashboardResponse = {
   summaries: emptySummaries(),
   assignment: null,
   recommendation: null,
+  driver: null,
   serverTime: EPOCH,
 };
 
@@ -220,6 +223,25 @@ export function useAdminOverview(): QueryState<AdminOverviewResponse> {
     "admin:overview",
     getAdminOverview,
     EMPTY_OVERVIEW,
+  );
+}
+
+const EMPTY_ANALYTICS: AdminUserAnalyticsResponse = {
+  days: [],
+  todayUsers: 0,
+  sevenDayAverage: 0,
+  peakDay: null,
+  dayOverDayChangePct: 0,
+  serverTime: EPOCH,
+};
+
+export function useAdminUserAnalytics(
+  rangeDays: 7 | 14 | 30 = 14,
+): QueryState<AdminUserAnalyticsResponse> {
+  return useAsyncData<AdminUserAnalyticsResponse>(
+    `admin:analytics:${rangeDays}`,
+    () => getAdminUserAnalytics(rangeDays),
+    EMPTY_ANALYTICS,
   );
 }
 
