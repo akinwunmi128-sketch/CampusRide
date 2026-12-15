@@ -7,11 +7,12 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "node --import ./tests/alias-register.mjs --experimental-strip-types --test tests/*.test.ts",
+    "test": "vitest run",
     "test:vitest": "vitest run",
     "bootstrap": "node --env-file=.env.local scripts/bootstrap.mjs",
     "simulation": "bash scripts/local-simulator.sh",
-    "demo": "env -u CONVEX_DEPLOY_KEY python3 scripts/demo.py"
+    "demo": "env -u CONVEX_DEPLOY_KEY python3 scripts/demo.py",
+    "test:unit": "node --import ./tests/alias-register.mjs --experimental-strip-types --test tests/*.test.ts"
   },
   "dependencies": {
     "@noble/hashes": "^2.5.0",

@@ -63,7 +63,22 @@ export async function getDriverDashboard(): Promise<DriverDashboardResponse> {
     };
   }
 
-  return callRide("getDriverDashboard");
+  const data = await callRide<DriverDashboardResponse>("getDriverDashboard");
+  // Backward-compatible mapping: live Convex may not return driver payout fields yet.
+  // Preserve server identity fields; leave payout fields null/empty so the UI shows
+  // its built-in "no account details saved" fallback (no fake demo data in live mode).
+  if (data.driver) {
+    return {
+      ...data,
+      driver: {
+        bankName: data.driver.bankName ?? null,
+        accountNumber: data.driver.accountNumber ?? null,
+        accountName: data.driver.accountName ?? null,
+        ...data.driver,
+      },
+    };
+  }
+  return { ...data, driver: null };
 }
 
 export async function acceptAssignment(

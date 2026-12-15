@@ -62,11 +62,21 @@ export const offer = v.union(
   v.null(),
   v.object({ pointId: point, available: n, oldestWaitSeconds: n }),
 );
+const driverProfile = v.object({
+  id: s,
+  name: s,
+  email: s,
+  bankName: v.optional(v.union(v.null(), s)),
+  accountNumber: v.optional(v.union(v.null(), s)),
+  accountName: v.optional(v.union(v.null(), s)),
+});
+
 export const dashboard = v.object({
   ...clock,
   summaries: v.array(summary),
   assignment: v.union(v.object(trip), v.null()),
   recommendation: offer,
+  driver: v.optional(v.union(driverProfile, v.null())),
 });
 const activity = v.object({
   id: s,
@@ -105,6 +115,9 @@ const driver = {
   onTrip: b,
   createdAt: s,
   lastLoginAt: nullable,
+  bankName: v.optional(v.union(v.null(), s)),
+  accountNumber: v.optional(v.union(v.null(), s)),
+  accountName: v.optional(v.union(v.null(), s)),
 };
 export const driverCreated = v.object({ ...clock, ...driver });
 export const history = v.object({

@@ -35,6 +35,9 @@ function driverRow(d: Doc<"drivers">): AdminDriverRow {
     onTrip: !!d.activeAssignmentId,
     createdAt: iso(d.createdAt),
     lastLoginAt: nullable(d.lastLoginAt),
+    bankName: d.bankName ?? null,
+    accountNumber: d.accountNumber ?? null,
+    accountName: d.accountName ?? null,
   };
 }
 function activityRow(e: Doc<"events">): ActivityEvent {
@@ -236,17 +239,29 @@ export const driverEmail = query({
 });
 export const createDriver = mutation({
   returns: output.driverCreated,
-  args: { ...base, name: s, email: s, phone: s, hash: s },
+  args: {
+    ...base,
+    name: s,
+    email: s,
+    phone: s,
+    hash: s,
+    bankName: v.optional(s),
+    accountNumber: v.optional(s),
+    accountName: v.optional(s),
+  },
   handler: async (c, a) => {
     guard(a.secret);
     const admin = await requireAdmin(c, a.token);
     const { name, email, phone, hash } = a;
+    const bankName = a.bankName?.trim() || undefined;
+    const accountNumber = a.accountNumber?.trim() || undefined;
+    const accountName = a.accountName?.trim() || undefined;
     return once(
       c,
       "createDriver",
       admin._id,
       a.idempotencyKey,
-      { name, email, phone, hash },
+      { name, email, phone, hash, bankName, accountNumber, accountName },
       async () => {
         if (
           !name.trim() ||
@@ -277,6 +292,9 @@ export const createDriver = mutation({
           active: true,
           userId,
           createdAt,
+          bankName,
+          accountNumber,
+          accountName,
         });
         await event(
           c,

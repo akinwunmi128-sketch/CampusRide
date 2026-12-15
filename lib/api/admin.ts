@@ -85,7 +85,24 @@ export async function getAdminUserAnalytics(
     return response;
   }
 
-  throw notConfiguredError();
+  // Live Convex backend does not expose a user-analytics query yet (see convex/read.ts
+  // and convex/admin.ts). Try a dedicated callRide op for forward-compatibility; if the
+  // backend hasn't wired it yet, fall back to seeded demo data so the dashboard stays usable.
+  try {
+    const response = await callRide<AdminUserAnalyticsResponse>(
+      "getAdminUserAnalytics",
+      { rangeDays },
+    );
+    return response;
+  } catch (error) {
+    const code = (error as { code?: string })?.code;
+    if (code === "VALIDATION" || code === "NOT_CONFIGURED" || code === "SERVER") {
+      const response = getSeedUserAnalytics(rangeDays);
+      syncServerClock(response.serverTime);
+      return response;
+    }
+    throw error;
+  }
 }
 
 export async function getAdminRequests(

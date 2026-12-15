@@ -64,6 +64,10 @@ export default defineSchema({
     createdAt: n,
     presenceSession: opt(v.id("sessions")),
     skipUntil: opt(v.record(s, n)),
+    // Driver payout details (nullable/optional for legacy rows).
+    bankName: opt(s),
+    accountNumber: opt(s),
+    accountName: opt(s),
   })
     .index("by_user", ["userId"])
     .index("by_email", ["email"])

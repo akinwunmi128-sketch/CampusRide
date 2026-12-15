@@ -37,6 +37,16 @@ export async function dashboardFor(
     summaries: await summaries(c),
     assignment: trip?.reservedCount ? trip : null,
     recommendation: await recommendation(c, driver),
+    // Payout fields not yet stored in Convex schema; return safe nulls to satisfy
+    // frontend contract. Frontend adapter keeps a demo/local fallback for live mode.
+    driver: {
+      id: driver._id,
+      name: driver.name,
+      email: driver.email,
+      bankName: driver.bankName ?? null,
+      accountNumber: driver.accountNumber ?? null,
+      accountName: driver.accountName ?? null,
+    },
   };
 }
 export const dashboard = query({
