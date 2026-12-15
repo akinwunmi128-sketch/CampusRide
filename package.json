@@ -6,9 +6,15 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "bootstrap": "node --env-file=.env.local scripts/bootstrap.mjs",
+    "simulation": "bash scripts/local-simulator.sh",
+    "demo": "env -u CONVEX_DEPLOY_KEY python3 scripts/demo.py"
   },
   "dependencies": {
+    "@noble/hashes": "^2.5.0",
+    "convex": "^1.51.2",
     "next": "16.5.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
@@ -17,6 +23,9 @@
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
-    "typescript": "^5.6.0"
+    "convex-test": "^0.0.76",
+    "prettier": "^3.10.3",
+    "typescript": "^5.6.0",
+    "vitest": "^5.1.2"
   }
 }

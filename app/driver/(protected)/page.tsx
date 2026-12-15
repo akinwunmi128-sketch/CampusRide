@@ -21,12 +21,12 @@ import { useHydrated, useNow } from "@/hooks/use-clock";
 import {
   acceptAssignment,
   cancelAssignment,
+  ignoreRecommendation,
   completePickup,
   markEnRoute,
 } from "@/lib/api/driver";
 import {
   newIdempotencyKey,
-  serverNow,
   toApiError,
 } from "@/lib/api/client";
 import { readSessionHint } from "@/lib/auth/session";
@@ -65,12 +65,6 @@ export default function DriverDashboardPage() {
   const [hint, setHint] = useState<SessionHint | null>(null);
   const [pending, setPending] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<"pickup" | "cancel" | null>(null);
-  const [ignored, setIgnored] = useState<{
-    pointId: string;
-    available: number;
-    until: number;
-  } | null>(null);
-
   useEffect(() => {
     setHint(readSessionHint());
   }, []);
@@ -84,26 +78,7 @@ export default function DriverDashboardPage() {
 
   const liveReserved = assignment?.reservedCount ?? 0;
 
-  const eligible = summaries
-    .filter((summary) => summary.recommendationEligible)
-    .filter((summary) => {
-      if (!ignored) return true;
-      if (now >= ignored.until) return true;
-      return !(
-        summary.pointId === ignored.pointId && summary.available === ignored.available
-      );
-    })
-    .sort((a, b) => {
-      if (b.available !== a.available) return b.available - a.available;
-      return (b.oldestWaitSeconds ?? 0) - (a.oldestWaitSeconds ?? 0);
-    });
-
-  const recommendation =
-    eligible[0] ??
-    (serverRecommendation &&
-    eligible.some((item) => item.pointId === serverRecommendation.pointId)
-      ? serverRecommendation
-      : null);
+  const recommendation = serverRecommendation;
 
   const totalAvailable = summaries.reduce((sum, item) => sum + item.available, 0);
   const totalReserved = summaries.reduce((sum, item) => sum + item.reserved, 0);
@@ -289,14 +264,11 @@ export default function DriverDashboardPage() {
                   <button
                     type="button"
                     className="btn btn--ghost-light"
-                    onClick={() => {
-                      setIgnored({
-                        pointId: recommendation.pointId,
-                        available: recommendation.available,
-                        until: serverNow() + 2 * 60 * 1000,
-                      });
-                      toast("Recommendation dismissed for now.", "info");
-                    }}
+                    disabled={pending !== null}
+                    onClick={() => run("ignore", () => ignoreRecommendation({
+                      pointId: recommendation.pointId,
+                      idempotencyKey: newIdempotencyKey(),
+                    }), "Recommendation dismissed for now.")}
                   >
                     Ignore
                   </button>
@@ -382,7 +354,7 @@ export default function DriverDashboardPage() {
                   <AlertTriangle size={15} />
                   {liveReserved === 0
                     ? "All reserved requests expired. This assignment is closing."
-                    : `${liveReserved} of ${assignment.initialReservedCount} passengers remain. Confirm pickup for the current count.`}
+                    : liveReserved < 3 ? "Pickup requires three passengers. Cancel to release the remaining riders." : `${liveReserved} of ${assignment.initialReservedCount} passengers remain. Confirm pickup for the current count.`}
                 </p>
               ) : null}
 
@@ -431,7 +403,7 @@ export default function DriverDashboardPage() {
                   type="button"
                   className="btn btn--navy"
                   onClick={() => setConfirm("pickup")}
-                  disabled={pending !== null || liveReserved === 0}
+                  disabled={pending !== null || liveReserved < 3}
                 >
                   Confirm pickup
                 </button>

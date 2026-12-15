@@ -19,7 +19,7 @@ import {
   isLiveBackendConfigured,
   toApiError,
 } from "@/lib/api/client";
-import { readSessionHint, writeSessionHint } from "@/lib/auth/session";
+import { writeSessionHint } from "@/lib/auth/session";
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -30,9 +30,7 @@ export default function AdminLoginPage() {
   const [pending, setPending] = useState(false);
 
   useEffect(() => {
-    if (readSessionHint()?.role === "admin") {
-      router.replace("/admin");
-    }
+    if(new URLSearchParams(location.search).has("expired"))setError("Your session ended. Sign in again.")
   }, [router]);
 
   async function submit(event: React.FormEvent) {

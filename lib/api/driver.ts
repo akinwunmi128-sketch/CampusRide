@@ -1,8 +1,4 @@
-import {
-  isLiveBackendConfigured,
-  notConfiguredError,
-  syncServerClock,
-} from "./client";
+import { isLiveBackendConfigured, callRide, syncServerClock } from "./client";
 import { emptySummaries } from "@/lib/constants";
 import type {
   CreateAssignmentResponse,
@@ -10,13 +6,6 @@ import type {
   DriverLoginResponse,
   PickupPointId,
 } from "@/types/api";
-
-/**
- * Driver adapter — PRD 14.2.
- *
- * INTEGRATION POINT: bind these functions to Convex queries/actions. Session
- * cookies stay httpOnly; no token ever reaches this module.
- */
 
 export interface DriverLoginInput {
   email: string;
@@ -34,25 +23,18 @@ export interface AssignmentActionInput {
 }
 
 export interface CompletePickupInput extends AssignmentActionInput {
-  /** Guards against confirming pickup after a partial expiry. */
   expectedReservedCount: number;
 }
 
 export async function driverLogin(
   input: DriverLoginInput,
 ): Promise<DriverLoginResponse> {
-  void input;
-
-  if (!isLiveBackendConfigured()) {
-    throw notConfiguredError();
-  }
-
-  throw notConfiguredError();
+  return callRide("driverLogin", input);
 }
 
 export async function endDriverSession(): Promise<void> {
   if (!isLiveBackendConfigured()) return;
-  throw notConfiguredError();
+  return callRide("endDriverSession");
 }
 
 export async function getDriverDashboard(): Promise<DriverDashboardResponse> {
@@ -67,7 +49,7 @@ export async function getDriverDashboard(): Promise<DriverDashboardResponse> {
     };
   }
 
-  throw notConfiguredError();
+  return callRide("getDriverDashboard");
 }
 
 export async function acceptAssignment(
@@ -77,11 +59,7 @@ export async function acceptAssignment(
     throw new Error("acceptAssignment requires an idempotency key");
   }
 
-  if (!isLiveBackendConfigured()) {
-    throw notConfiguredError();
-  }
-
-  throw notConfiguredError();
+  return callRide("acceptAssignment", input);
 }
 
 export async function markEnRoute(
@@ -91,11 +69,7 @@ export async function markEnRoute(
     throw new Error("markEnRoute requires an idempotency key");
   }
 
-  if (!isLiveBackendConfigured()) {
-    throw notConfiguredError();
-  }
-
-  throw notConfiguredError();
+  return callRide("markEnRoute", input);
 }
 
 export async function completePickup(
@@ -105,11 +79,7 @@ export async function completePickup(
     throw new Error("completePickup requires an idempotency key");
   }
 
-  if (!isLiveBackendConfigured()) {
-    throw notConfiguredError();
-  }
-
-  throw notConfiguredError();
+  return callRide("completePickup", input);
 }
 
 export async function cancelAssignment(
@@ -119,9 +89,10 @@ export async function cancelAssignment(
     throw new Error("cancelAssignment requires an idempotency key");
   }
 
-  if (!isLiveBackendConfigured()) {
-    throw notConfiguredError();
-  }
-
-  throw notConfiguredError();
+  return callRide("cancelAssignment", input);
 }
+
+export const ignoreRecommendation = (input: AcceptAssignmentInput) =>
+  callRide("ignoreRecommendation", input);
+export const setPresence = (visible: boolean) =>
+  callRide("presence", { visible });
