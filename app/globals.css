@@ -1899,7 +1899,7 @@ svg {
 
 .site-footer__grid {
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr 1fr;
+  grid-template-columns: 2fr 1fr 1fr;
   gap: 40px;
   padding-bottom: 44px;
 }
@@ -4922,6 +4922,10 @@ svg {
   .site-footer__grid {
     grid-template-columns: 1fr 1fr;
     gap: 30px;
+  }
+
+  .site-footer__brand {
+    grid-column: 1 / -1;
   }
 
   .cta-band__inner {

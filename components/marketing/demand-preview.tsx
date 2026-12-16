@@ -56,8 +56,8 @@ export function DemandPreview() {
               </div>
               <span className="demand-row__meta">
                 {count >= RECOMMENDATION_THRESHOLD
-                  ? "Ready for pickup"
-                  : `${RECOMMENDATION_THRESHOLD - count} more to recommend`}
+                  ? "Ride can form"
+                  : `${RECOMMENDATION_THRESHOLD - count} more students to form a ride`}
               </span>
             </div>
           );
@@ -77,19 +77,19 @@ export function DemandPreview() {
                 PICKUP_POINTS.find((p) => p.id === recommendation.pointId)
                   ?.shortName
               }{" "}
-              is recommended
+              is ready for a ride
             </strong>
             <span>
-              {recommendation.available} passengers waiting — reserves 4
+              {recommendation.available} students waiting — one ride can form
             </span>
           </div>
         ) : (
           <div>
-            <strong>No recommendation yet</strong>
+            <strong>No ride forming yet</strong>
             <span>
               {error
                 ? error.message
-                : "A point needs 4 waiting passengers to qualify."}
+                : "A point needs 4 waiting students before a ride can form."}
             </span>
           </div>
         )}

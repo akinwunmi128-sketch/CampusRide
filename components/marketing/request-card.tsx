@@ -70,7 +70,7 @@ export function RequestCard() {
       });
 
       setConfirmOpen(false);
-      toast("Request sent. We're matching you with a driver.", "success");
+      toast("Request sent. We're arranging your ride.", "success");
       router.push("/status");
     } catch (caught) {
       const apiError = toApiError(caught);
