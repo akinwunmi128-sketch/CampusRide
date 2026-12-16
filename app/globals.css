@@ -309,25 +309,14 @@ svg {
 }
 
 .brand__mark {
-  width: 40px;
-  height: 40px;
-  border-radius: 13px;
-  display: grid;
-  place-items: center;
-  background: var(--navy-900);
-  color: #fff;
   flex: none;
 }
 
-.brand__mark svg {
-  width: 26px;
-  height: 26px;
-}
-
 .brand--light .brand__mark {
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  color: var(--orange);
+  background: #fff;
+  border-radius: 8px;
+  padding: 3px;
+  object-fit: contain;
 }
 
 .brand__text {
