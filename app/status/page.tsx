@@ -16,7 +16,7 @@ import { Countdown } from "@/components/countdown";
 import { StatusBadge, RouteStrip } from "@/components/status-bits";
 import { useLocationSummaries, useStudentMe } from "@/hooks/use-api";
 import { useHydrated, useNow } from "@/hooks/use-clock";
-import { POINT_BY_ID, REQUEST_WINDOW_MINUTES } from "@/lib/constants";
+import { POINT_BY_ID, DEVICE_COOLDOWN_MINUTES, REQUEST_WINDOW_MINUTES } from "@/lib/constants";
 import { formatDate, formatTime, classNames } from "@/lib/format";
 import type {
   LocationSummary,
@@ -181,7 +181,7 @@ export default function StatusPage() {
               <ArrowRight size={18} />
             </Link>
             <span className="empty-card__note">
-              One request per device every 30 minutes.
+              One request per device every {DEVICE_COOLDOWN_MINUTES} minutes.
             </span>
           </div>
           <AppFooterNote />
@@ -312,7 +312,7 @@ export default function StatusPage() {
                   </span>
                   <Countdown to={retryAt} className="result-block__time" />
                   <span className="result-block__hint">
-                    The 30-minute cooldown starts when you submit, even if the ride
+                    The {DEVICE_COOLDOWN_MINUTES}-minute cooldown starts when you submit, even if the ride
                     expires or you are picked up early.
                   </span>
                 </>

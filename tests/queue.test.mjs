@@ -117,7 +117,7 @@ test("B-003 B-004 B-033 deadline and repeated scheduled calls", async () => {
   const { join, me, t, rows } = await setup();
   const { request } = await join("one");
   expect(Date.parse(request.retryAt) - Date.parse(request.createdAt)).toBe(
-    1800000,
+    1_200_000,
   );
   expect(Date.parse(request.expiresAt) - Date.parse(request.createdAt)).toBe(
     600_000,
@@ -402,7 +402,7 @@ test("a longer original deadline does not move a waiting rider behind newer requ
   ).toBe("reserved");
 });
 
-test("scheduled expiry removes demand at 10 minutes and wakes the device at 30", async () => {
+test("scheduled expiry removes demand at 10 minutes and wakes the device at 20", async () => {
   const { t, join, rows, me } = await setup(0);
   const { request } = await join("student");
   await vi.advanceTimersByTimeAsync(
@@ -412,7 +412,7 @@ test("scheduled expiry removes demand at 10 minutes and wakes the device at 30",
   expect((await rows("requests"))[0].status).toBe("expired");
   expect((await me("student")).state).toBe("cooldown");
   expect((await rows("devices"))[0].lastRequestId).toBeDefined();
-  await vi.advanceTimersByTimeAsync(1_200_000);
+  await vi.advanceTimersByTimeAsync(600_000);
   await t.finishInProgressScheduledFunctions();
   expect((await rows("devices"))[0].lastRequestId).toBeUndefined();
   expect((await me("student")).state).toBe("none");

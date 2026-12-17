@@ -17,7 +17,7 @@ import { Countdown } from "@/components/countdown";
 import { toast } from "@/hooks/use-toast";
 import { useStudentMe } from "@/hooks/use-api";
 import { useNow } from "@/hooks/use-clock";
-import { POINT_BY_ID, PICKUP_POINTS, REQUEST_WINDOW_MINUTES } from "@/lib/constants";
+import { POINT_BY_ID, PICKUP_POINTS, DEVICE_COOLDOWN_MINUTES, REQUEST_WINDOW_MINUTES } from "@/lib/constants";
 import { formatTime } from "@/lib/format";
 import { createRequest } from "@/lib/api/student";
 import { newIdempotencyKey, toApiError } from "@/lib/api/client";
@@ -116,7 +116,7 @@ export function RequestCard() {
         </div>
         <p className="request-card__cooldown-copy">
           Your last request from <strong>{point.shortName}</strong> was submitted
-          recently. The 30-minute window keeps the queue fair for everyone.
+          recently. The {DEVICE_COOLDOWN_MINUTES}-minute window keeps the queue fair for everyone.
         </p>
         <div className="cooldown-block">
           <Countdown
@@ -219,7 +219,7 @@ export function RequestCard() {
 
       <p className="request-card__foot">
         <Lock size={13} />
-        One request per device every 30 minutes. Requests expire after {REQUEST_WINDOW_MINUTES} minutes.
+        One request per device every {DEVICE_COOLDOWN_MINUTES} minutes. Requests expire after {REQUEST_WINDOW_MINUTES} minutes.
       </p>
 
       <div className="request-card__meta">
@@ -235,7 +235,7 @@ export function RequestCard() {
             ? `Request from ${POINT_BY_ID[selected].name}?`
             : "Confirm request"
         }
-        description={`Your request expires after ${REQUEST_WINDOW_MINUTES} minutes. You can request again 30 minutes after submission.`}
+        description={`Your request expires after ${REQUEST_WINDOW_MINUTES} minutes. You can request again ${DEVICE_COOLDOWN_MINUTES} minutes after submission.`}
         footer={
           <>
             <button

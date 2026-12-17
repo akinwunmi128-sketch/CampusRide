@@ -1,3 +1,4 @@
+import { DEVICE_COOLDOWN_MINUTES } from "@/lib/request-window";
 import Link from "next/link";
 import { Logo } from "@/components/logo";
 import { ArrowRight, ShieldCheck, User } from "@/components/icons";
@@ -24,7 +25,7 @@ export function AppFooterNote() {
   return (
     <div className="app-footnote">
       <ShieldCheck size={14} />
-      <span>No account or phone number needed. One request per device every 30 minutes.</span>
+      <span>No account or phone number needed. One request per device every {DEVICE_COOLDOWN_MINUTES} minutes.</span>
       <Link href="/help">
         How it works <ArrowRight size={13} />
       </Link>
