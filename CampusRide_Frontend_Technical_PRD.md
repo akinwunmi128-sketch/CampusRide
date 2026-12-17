@@ -117,7 +117,7 @@ As listed in Section 3.3. Anything not explicitly listed in 5.1 is out of scope 
 | # | Assumption / dependency | Impact if wrong |
 |---|---|---|
 | A1 | Backend provides real-time subscriptions for aggregate counts, own request, own assignment, and admin activity. | Fall back to 5–10 s polling behind the same hooks; UI copy changes to "refreshes every few seconds". |
-| A2 | Backend enforces the one-request-per-device-per-30-minutes rule and four-passenger reservation atomically. | Frontend cannot guarantee fairness; must not fake it. Block release. |
+| A2 | Backend enforces the one-request-per-device-per-20-minutes rule and four-passenger reservation atomically. | Frontend cannot guarantee fairness; must not fake it. Block release. |
 | A3 | Backend returns server time with responses for clock-skew-safe countdowns. | Countdown drifts on devices with wrong clocks; degrade to "expires around HH:MM". |
 | A4 | Three pickup points are fixed enums: `uphill`, `downhill`, `agric`. | Adding points requires frontend config and copy changes, but no layout redesign. |
 | A5 | Driver accounts are created by admins; no self-service signup in V1. | Need signup + verification screens (V2). |
@@ -152,7 +152,7 @@ The proposal suggests React/Next.js and Convex or Supabase. This PRD recommends 
 These rules come from the proposal and must be reflected exactly in the UI. The server is the source of truth; the frontend mirrors these rules and never overrides them.
 
 1. **Three fixed pickup points:** Uphill/Main Gate, Downhill, Agric.
-2. **One request per device per 30 minutes.** Students do not create accounts.
+2. **One request per device per 20 minutes.** Students do not create accounts.
 3. **Each request expires 10 minutes after submission** if not served.
 4. **A location is recommendation-eligible only when it has at least 4 unassigned, unexpired requests.**
 5. **Accepting an assignment reserves 4 requests**, so two drivers cannot be assigned the same passengers.
@@ -316,7 +316,7 @@ Mobile-first CSS. No horizontal scrolling at 320 px. Test at 360×640 and 390×8
 │ [ Request from Uphill       ]   │
 │                                 │
 │ One request per device every    │
-│ 30 minutes. No account needed.  │
+│ 20 minutes. No account needed.  │
 └─────────────────────────────────┘
 ```
 
@@ -329,7 +329,7 @@ Mobile-first CSS. No horizontal scrolling at 320 px. Test at 360×640 and 390×8
 - CTA is disabled until a point is selected. Label updates to "Request from {point}".
 - Tapping CTA opens a lightweight confirmation sheet:
   - Title: "Request from {point}?"
-  - Body: "You can make one request every 30 minutes. Your request expires after 10 minutes."
+  - Body: "You can make one request every 20 minutes. Your request expires after 10 minutes."
   - Primary: "Yes, request" / Secondary: "Change point".
 - On confirm: disable button, show spinner, send idempotent create request, then route to `/status`.
 - **No counts are shown before submission** (see D4).
@@ -427,7 +427,7 @@ Mobile-first CSS. No horizontal scrolling at 320 px. Test at 360×640 and 390×8
 **Purpose:** explain why another request is blocked and when it becomes available.
 
 - Headline: "You can request again soon"
-- Body: "Your last request was at {time}. One request is allowed every 30 minutes."
+- Body: "Your last request was at {time}. One request is allowed every 20 minutes."
 - Countdown to `retryAt`.
 - Primary CTA disabled until zero, then becomes "Request again" and returns to `/`.
 - If the last request was picked up, add: "Hope you got where you were going."
@@ -737,7 +737,7 @@ types/
 - No component imports the backend SDK directly; all access goes through `lib/api` or `lib/realtime`.
 - Every async surface has explicit `loading`, `empty`, `error`, `stale`, and `success` states.
 - All user-facing strings live in `lib/constants.ts` or a copy module for future localization.
-- No business rule is duplicated in more than one component. Thresholds (`4`, `30 minutes`) come from server payloads or shared constants, never hardcoded in three places.
+- No business rule is duplicated in more than one component. Thresholds (`4`, `20 minutes`) come from server payloads or shared constants, never hardcoded in three places.
 - Presentational components do not fetch. Container hooks fetch and pass typed props.
 
 ### 11.3 Key component contracts
@@ -768,7 +768,7 @@ interface StudentRequestView {
   status: 'waiting' | 'reserved' | 'picked_up' | 'expired' | 'cancelled';
   createdAt: string;
   expiresAt: string;
-  retryAt: string;              // submission + 30 min
+  retryAt: string;              // submission + 20 min
   assignmentStatus: 'accepted' | 'en_route' | 'completed' | null;
 }
 
@@ -926,7 +926,7 @@ type MeResponse =
 Rules:
 
 - `POST /requests` is idempotent per `idempotencyKey` and per device.
-- The server returns `retryAt = createdAt + 30 minutes` for cooldown, regardless of early pickup, unless D3 changes it.
+- The server returns `retryAt = createdAt + 20 minutes` for cooldown, regardless of early pickup, unless D3 changes it.
 - `GET /me/request` must work after reload and after localStorage is cleared, using the anonymous cookie.
 
 ### 14.2 Driver
@@ -992,14 +992,14 @@ Sessions are httpOnly cookies. JavaScript never reads or stores a bearer token i
 
 ---
 
-## 15. Device identity and the 30-minute limit
+## 15. Device identity and the 20-minute limit
 
 The proposal leaves this open: "Decide how to implement privacy-conscious device-based request limits." This PRD recommends the following.
 
 ### 15.1 Recommended approach
 
 1. On first visit, the server issues an opaque, signed **anonymous session cookie** (httpOnly, `SameSite=Lax`, `Secure` in production, 30-day expiry). This is the device identity for rate limiting.
-2. The server records `lastRequestAt` per device identity and enforces the 30-minute rule atomically.
+2. The server records `lastRequestAt` per device identity and enforces the 20-minute rule atomically.
 3. The frontend stores only a **non-sensitive receipt** in `localStorage` for instant reload UI:
    - key: `campusride.activeRequest.v1`
    - value: `{ requestId, pointId, submittedAt, expiresAt }`
@@ -1176,7 +1176,7 @@ Target: **WCAG 2.1 AA** for all core flows.
 
 ### 20.1 Privacy note (student-facing, `/help`)
 
-> CampusRide does not ask for your name or phone number. Your request is linked to this browser so we can enforce one request every 30 minutes. We store the pickup point, request time, and status. Clearing your browser data may reset this link. If you use a shared phone, the 30-minute limit applies to the phone, not the person.
+> CampusRide does not ask for your name or phone number. Your request is linked to this browser so we can enforce one request every 20 minutes. We store the pickup point, request time, and status. Clearing your browser data may reset this link. If you use a shared phone, the 20-minute limit applies to the phone, not the person.
 
 ---
 
@@ -1251,7 +1251,7 @@ Target: **WCAG 2.1 AA** for all core flows.
 
 ### 22.3 Test data and time control
 
-- Fake timers for expiry and cooldown; never wait 30 real minutes in tests.
+- Fake timers for expiry and cooldown; never wait 20 real minutes in tests.
 - Seeded pickup points and driver accounts.
 - MSW handlers for every error code in `ApiError`.
 - Realtime mock supports snapshot push, disconnect, reconnect, and out-of-order events.
@@ -1299,7 +1299,7 @@ Timeline is an estimate; the proposal leaves it TBD. Assumes 1–2 frontend cont
 |---|---|---|---|---|
 | D1 | Backend and auth provider: Convex vs Supabase vs custom | Choose in Phase 0; frontend adapter isolates it | Tech lead | Phase 0 |
 | D2 | Can students cancel their own request? | **No in V1.** Not in the proposal; cancellation adds cooldown ambiguity and abuse surface. Revisit after pilot. | Product | Phase 0 |
-| D3 | Does early pickup reset the 30-minute cooldown? | **No.** Cooldown is 30 minutes from submission; simpler and prevents rapid re-requesting. | Product | Phase 0 |
+| D3 | Does early pickup reset the 20-minute cooldown? | **No.** Cooldown is 20 minutes from submission; simpler and prevents rapid re-requesting. | Product | Phase 0 |
 | D4 | Should students see counts at other pickup points? | **No.** Show own point only; reduces queue-chasing and matches proposal wording. | Product | Phase 1 |
 | D5 | Can drivers tap a location card to accept, or only the recommendation card? | **Recommendation card only** in V1; prevents accidental reservations | Product | Phase 2 |
 | D6 | What happens if some reserved requests expire before pickup? | Assignment stays valid for remaining requests; show reduced count; auto-cancel at zero. Must be confirmed by backend. | Backend + product | Phase 0 |
@@ -1341,7 +1341,7 @@ Timeline is an estimate; the proposal leaves it TBD. Assumes 1–2 frontend cont
 - [ ] No account, name, phone number, or geolocation permission is requested.
 - [ ] After submission, the student sees their point, waiting count, expiry countdown, and driver-on-way status.
 - [ ] Reloading the page restores the active request without allowing a duplicate.
-- [ ] A second submission within 30 minutes is blocked with a clear cooldown and retry time.
+- [ ] A second submission within 20 minutes is blocked with a clear cooldown and retry time.
 - [ ] The request transitions to expired at 10 minutes and the student is told when they can request again.
 - [ ] When a driver marks en route, the student at that point sees "Driver on the way" within 2 seconds under normal connectivity.
 - [ ] When pickup is confirmed, the student sees "Picked up" and the cooldown.

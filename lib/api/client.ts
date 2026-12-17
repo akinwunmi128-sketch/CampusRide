@@ -1,3 +1,4 @@
+import { DEVICE_COOLDOWN_MINUTES } from "@/lib/request-window";
 import type { ApiError, ApiErrorCode } from "@/types/api";
 
 /**
@@ -23,7 +24,7 @@ export class ApiRequestError extends Error implements ApiError {
 }
 
 const DEFAULT_MESSAGES: Record<ApiErrorCode, string> = {
-  DEVICE_COOLDOWN: "You can request again once the 30-minute window ends.",
+  DEVICE_COOLDOWN: `You can request again once the ${DEVICE_COOLDOWN_MINUTES}-minute window ends.`,
   ACTIVE_REQUEST_EXISTS: "You already have an active request on this device.",
   RATE_LIMITED: "Too many attempts. Wait a moment and try again.",
   ASSIGNMENT_CONFLICT: "You already have an active assignment.",

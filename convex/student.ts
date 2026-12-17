@@ -126,7 +126,7 @@ export const createRequest = mutation({
         await c.scheduler.runAt(expiresAt, internal.internal.expireRequest, {
           requestId,
         });
-        // Recheck the pointer at 30 minutes so subscribed clients leave cooldown.
+        // Recheck the pointer at 20 minutes so subscribed clients leave cooldown.
         await c.scheduler.runAt(retryAt, internal.internal.expireRequest, {
           requestId,
         });

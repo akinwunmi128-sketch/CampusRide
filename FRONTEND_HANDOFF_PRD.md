@@ -164,10 +164,10 @@ Exactly three, fixed for the pilot:
 `PickupPointId` is a closed union: `'uphill' | 'downhill' | 'agric'`. Reject any
 other value with `VALIDATION`.
 
-### 3.2 One request per device every 30 minutes
+### 3.2 One request per device every 20 minutes
 
 - A request is scoped to an anonymous device identity (httpOnly cookie).
-- `retryAt = createdAt + 30 minutes`, computed by the server.
+- `retryAt = createdAt + 20 minutes`, computed by the server.
 - The cooldown applies **even after an early pickup** and after cancellation.
 - While a request is active, a second submission returns
   `ACTIVE_REQUEST_EXISTS`.
@@ -183,7 +183,7 @@ other value with `VALIDATION`.
   counts, and its assignment (if any) loses that reserved passenger.
 - A request that is already `picked_up` is not expired retroactively; it simply
   remains in cooldown until `retryAt`.
-- `expiresAt` is 10 minutes after submission. `retryAt` is 30 minutes after submission.
+- `expiresAt` is 10 minutes after submission. `retryAt` is 20 minutes after submission.
 
 ### 3.4 Atomic four-passenger reservation
 
@@ -296,7 +296,7 @@ interface StudentRequestView {
   status: RequestStatus;
   createdAt: string;
   expiresAt: string;
-  retryAt: string;            // createdAt + 30 minutes
+  retryAt: string;            // createdAt + 20 minutes
   assignmentStatus: StudentAssignmentStatus;
 }
 
@@ -458,7 +458,7 @@ interface ApiError {
 
 | Code | Meaning | Typical status |
 | --- | --- | --- |
-| `DEVICE_COOLDOWN` | Device is inside its 30-minute window | 409 |
+| `DEVICE_COOLDOWN` | Device is inside its 20-minute window | 409 |
 | `ACTIVE_REQUEST_EXISTS` | Device already has a live request | 409 |
 | `RATE_LIMITED` | Too many submissions in a short period | 429 |
 | `ASSIGNMENT_CONFLICT` | Driver already holds an active assignment | 409 |
@@ -592,8 +592,7 @@ export default defineSchema({
 **Notes**
 
 - Never store a readable device token; store its hash.
-- `expiresAt` and `retryAt` are both `createdAt + 1_800_000` ms under current
-  rules. Index `requests` by `status` and `expiresAt` if expiry sweeps need it.
+- Set `expiresAt = createdAt + 600_000` and `retryAt = createdAt + 1_200_000` in milliseconds.
 - `assignment.reservedRequestIds` is the reservation set. `reservedCount` in the
   API is derived from requests that are still `reserved` and unexpired.
 - `events.message` must be composed server-side without passenger identity.
@@ -667,7 +666,7 @@ Throw `ConvexError` with a JSON payload that matches `ApiError`:
 ```ts
 throw new ConvexError({
   code: 'DEVICE_COOLDOWN',
-  message: 'You can request again once the 30-minute window ends.',
+  message: 'You can request again once the 20-minute window ends.',
   retryAt: new Date(retryAt).toISOString(),
 });
 ```

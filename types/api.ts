@@ -78,7 +78,7 @@ export interface StudentRequestView {
   status: RequestStatus;
   createdAt: string;
   expiresAt: string;
-  /** createdAt + 30 minutes. Enforced by the server, not a client timer. */
+  /** createdAt + 20 minutes. Enforced by the server, not a client timer. */
   retryAt: string;
   assignmentStatus: StudentAssignmentStatus;
 }
