@@ -21,6 +21,7 @@ import {
   useAdminRequests,
   useAdminUserAnalytics,
 } from "@/hooks/use-api";
+import { isLiveBackendConfigured } from "@/lib/api/client";
 import { useHydrated, useNow } from "@/hooks/use-clock";
 import { emptySummaries, POINT_BY_ID, REQUEST_WINDOW_MINUTES } from "@/lib/constants";
 import { formatDayLabel, formatPercent } from "@/lib/analytics";
@@ -381,7 +382,11 @@ export default function AdminOverviewPage() {
         </article>
       </div>
 
-      <AnalyticsSection />
+      {isLiveBackendConfigured() ? (
+        <p className="analytics-sub">Daily user analytics are unavailable.</p>
+      ) : (
+        <AnalyticsSection />
+      )}
 
       <div className="admin-split">
         <section className="admin-panel">

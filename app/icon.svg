@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   width="112"
+   height="112"
+   viewBox="0 -16 112 112"
+   version="1.1"
+   id="svg4"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <defs
+     id="defs4" />
+  <title
+     id="title1">Tricycle</title>
+  <rect y="-16" width="112" height="112" rx="22" fill="white" />
+  <g
+     fill="#0D1B3C"
+     transform="translate(3 2)"
+     fill-rule="evenodd"
+     id="g3">
+    <path
+       d="M2 35Q9 -2 33 1L81 6Q86 6.5 88 11L100 35Q105 36 105 41V47Q105 50 101 50H95Q83 50 80 64H36Q33 51 22 51Q10 51 7 64H2Q0 64 0 61V42Q0 38 4 38H34Q39 38 41 43L45 52Q46 55 50 55H63Q68 55 68 50V14H41Q37 14 36 19L32 35Z M73 16V32Q73 35 76 35H94L85 16Q84 14 81 14H75Q73 14 73 16Z"
+       id="path1" />
+    <path
+       fill="#FF800B"
+       d="M32 35L36 19Q37 14 41 14H68V50Q68 55 63 55H50Q46 55 45 52L41 43Q39 38 34 38H32Z M73 16V32Q73 35 76 35H94L85 16Q84 14 81 14H75Q73 14 73 16Z"
+       id="path2" />
+    <path
+       d="M11 65a11 11 0 1 0 22 0a11 11 0 1 0 -22 0M17.5 65a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0 -9 0M84 65a11 11 0 1 0 22 0a11 11 0 1 0 -22 0M90.5 65a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0 -9 0"
+       id="path3" />
+  </g>
+</svg>

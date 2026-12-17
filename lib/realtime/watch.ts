@@ -38,6 +38,10 @@ export function watch(
     assignments: api.admin.assignments,
     activity: api.admin.activity,
   };
+  if (!key.startsWith("admin:") || !Object.hasOwn(lists, name)) {
+    fail(new Error("Unsupported live query"));
+    return () => {};
+  }
   return client.onUpdate(
     lists[name as keyof typeof lists],
     { filters: JSON.parse(filters.join(":")) },
